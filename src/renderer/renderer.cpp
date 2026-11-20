@@ -190,7 +190,7 @@ void renderer::Renderer::do_shadow_map_render()
     for (auto&& light: scene_lights_buffer_) {
 
         const auto type = light->get_type();
-        framebuffers::IShadowFrameBuffer* fb = shadow_frame_buffers_.at(type).get(); // todo: raw pointer
+        framebuffers::IShadowFrameBuffer* fb = shadow_frame_buffers_.at(type).get();
         glViewport(0, 0, fb->get_width(), fb->get_height());
 
         std::shared_ptr<Shader> shader = (type == scene::lights::LightType::POINT_LIGHT)

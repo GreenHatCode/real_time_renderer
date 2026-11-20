@@ -41,7 +41,7 @@ SSAOProcessor::SSAOProcessor()
         noise_data.push_back(glm::normalize(noise)); // originally normalized in ssao_shader
     }
 
-    noise_texture_ = assimp_wrapper::Texture2D::create_noise_texture(aiTextureType::aiTextureType_AMBIENT, 4, 4, noise_data.data());
+    noise_texture_ = assimp_wrapper::Texture2D::create_noise_texture(aiTextureType::aiTextureType_BASE_COLOR, 4, 4, noise_data.data());
 
 
     // load ssao shaders

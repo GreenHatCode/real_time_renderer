@@ -51,12 +51,12 @@ namespace scene
         bool delete_scene_object(const std::string& name);
         bool delete_shader(const std::string &name);
 
-        std::vector<std::shared_ptr<scene::physical_objects::ModelObject>> get_model_objects() const;
-        std::vector<std::shared_ptr<scene::physical_objects::LightModelObject>> get_light_objects() const;
+        const std::vector<std::shared_ptr<scene::physical_objects::ModelObject>>& get_model_objects() const &;
+        const std::vector<std::shared_ptr<scene::physical_objects::LightModelObject>>& get_light_objects() const &;
 
-        std::vector<internal_physical_object> get_internal_objects() const;
-        std::vector<std::shared_ptr<scene::lights::LightBase>> get_lights() const;
-        std::vector<std::shared_ptr<Shader>> get_shaders() const;
+        const std::vector<internal_physical_object>& get_internal_objects() const &;
+        const std::vector<std::shared_ptr<scene::lights::LightBase>>& get_lights() const &;
+        const std::vector<std::shared_ptr<Shader>>& get_shaders() const &;
         std::shared_ptr<scene::lights::LightBase> get_light(const std::string &name) const;
 
         std::shared_ptr<Shader> get_shader(const std::string& name) const;

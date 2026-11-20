@@ -295,27 +295,27 @@ bool scene::Scene::delete_shader(const std::string &name)
     return true;
 }
 
-std::vector<std::shared_ptr<scene::physical_objects::ModelObject>> scene::Scene::get_model_objects() const
+const std::vector<std::shared_ptr<scene::physical_objects::ModelObject>>& scene::Scene::get_model_objects() const &
 {
     return model_objects_;
 }
 
-std::vector<std::shared_ptr<scene::physical_objects::LightModelObject>> scene::Scene::get_light_objects() const
+const std::vector<std::shared_ptr<scene::physical_objects::LightModelObject>>& scene::Scene::get_light_objects() const &
 {
     return light_model_objects_;
 }
 
-std::vector<scene::Scene::internal_physical_object> scene::Scene::get_internal_objects() const
+const std::vector<scene::Scene::internal_physical_object>& scene::Scene::get_internal_objects() const &
 {
     return internal_physical_objects_;
 }
 
-std::vector<std::shared_ptr<scene::lights::LightBase>> scene::Scene::get_lights() const
+const std::vector<std::shared_ptr<scene::lights::LightBase>>& scene::Scene::get_lights() const &
 {
     return lights_;
 }
 
-std::vector<std::shared_ptr<Shader>> scene::Scene::get_shaders() const
+const std::vector<std::shared_ptr<Shader>>& scene::Scene::get_shaders() const &
 {
     return shaders_;
 }
