@@ -174,9 +174,8 @@ void UIWindow::render_model_dialog()
         ImGui::SameLine();
 
         if (ImGui::Button("Delete")) {
-
-            total_vertices_count_ -= model_inspector_state_.selected_model_ptr->get_vertices_count();
-            total_faces_count_ -= model_inspector_state_.selected_model_ptr->get_faces_count();
+            total_vertices_count_ -= scene_->get_model_object(model_dialog_state_.name)->get_vertices_count();
+            total_faces_count_ -= scene_->get_model_object(model_dialog_state_.name)->get_faces_count();
             model_inspector_state_.selected_model_ptr = nullptr;
             scene_->delete_scene_object(model_dialog_state_.name);
         }
@@ -256,8 +255,6 @@ void UIWindow::render_light_dialog()
 
                 total_vertices_count_ -= light_ref.get_model_ptr()->get_vertices_count();
                 total_faces_count_ -= light_ref.get_model_ptr()->get_faces_count();
-
-                scene_->delete_scene_object(light_ref.get_model_ptr()->get_name());
             }
                 break;
             case scene::lights::LightType::SPOT_LIGHT:
@@ -266,8 +263,6 @@ void UIWindow::render_light_dialog()
 
                 total_vertices_count_ -= light_ref.get_model_ptr()->get_vertices_count();
                 total_faces_count_ -= light_ref.get_model_ptr()->get_faces_count();
-
-                scene_->delete_scene_object(light_ref.get_model_ptr()->get_name());
             }
                 break;
 
@@ -558,20 +553,11 @@ void UIWindow::load_model(const std::string &shader_name, const std::string &nam
     }
 
     try {
-        assimp_wrapper::ModelLoader loader;
-        scene::AssetsStorage::shared_model_ptr asset_ptr = assets_storage_->get_model(file_path); 
-        if (asset_ptr == nullptr) {    
-            assimp_wrapper::model_t model = loader.load_model(
-                file_path, 
-                assimp_wrapper::POST_PROCESSING_FLAGS | additional_post_processing_flags);
-
-            asset_ptr = assets_storage_->push_model(
-                file_path, 
-                std::move(model));
-        }
+        scene::AssetsStorage::shared_asset_ptr asset_ptr = assets_storage_->get_or_load(
+            file_path, assimp_wrapper::POST_PROCESSING_FLAGS | additional_post_processing_flags); 
 
         std::shared_ptr<Shader> g_shader = scene_->get_internal_shader(
-            loader.has_height_map() ? scene::InternalShadersIDS::GEOMETRY_PATH_WITH_HEIGHT_MAP_SHADER : scene::InternalShadersIDS::GEOMETRY_PATH_SHADER);
+            asset_ptr->has_height_map ? scene::InternalShadersIDS::GEOMETRY_PATH_WITH_HEIGHT_MAP_SHADER : scene::InternalShadersIDS::GEOMETRY_PATH_SHADER);
         
         std::shared_ptr<scene::physical_objects::ModelObject> loaded_model = std::make_shared<scene::physical_objects::ModelObject>(
             asset_ptr,
@@ -627,21 +613,11 @@ void UIWindow::add_light(const std::string &name, scene::lights::LightType type,
                 return;
             }
 
-            assimp_wrapper::ModelLoader loader;
-            scene::AssetsStorage::shared_model_ptr asset_ptr = assets_storage_->get_model(scene::physical_objects::physical_light_object_constants::LIGHT_SPHERE_MODEL_FILE.data()); 
-            if (asset_ptr == nullptr) {    
-                assimp_wrapper::model_t model = loader.load_model(
-                    scene::physical_objects::physical_light_object_constants::LIGHT_SPHERE_MODEL_FILE, 
-                    assimp_wrapper::LIGHT_MODEL_POSTPROCESSING_FLAGS);
-
-                asset_ptr = assets_storage_->push_model(
-                    scene::physical_objects::physical_light_object_constants::LIGHT_SPHERE_MODEL_FILE.data(), 
-                    std::move(model));
-
-            }
+            scene::AssetsStorage::shared_asset_ptr asset_ptr = assets_storage_->get_or_load(
+                scene::physical_objects::physical_light_object_constants::LIGHT_SPHERE_MODEL_FILE, assimp_wrapper::LIGHT_MODEL_POSTPROCESSING_FLAGS); 
 
             std::shared_ptr<Shader> g_shader = scene_->get_internal_shader(
-                loader.has_height_map() ? scene::InternalShadersIDS::GEOMETRY_PATH_WITH_HEIGHT_MAP_SHADER : scene::InternalShadersIDS::GEOMETRY_PATH_SHADER);
+                asset_ptr->has_height_map ? scene::InternalShadersIDS::GEOMETRY_PATH_WITH_HEIGHT_MAP_SHADER : scene::InternalShadersIDS::GEOMETRY_PATH_SHADER);
         
             // TODO: despite on the same asset, ptr is unique per light obj, consider switching to unique_ptr
             std::shared_ptr<scene::physical_objects::ModelObject> light_model = 
@@ -672,20 +648,11 @@ void UIWindow::add_light(const std::string &name, scene::lights::LightType type,
                 return;
             }
 
-            assimp_wrapper::ModelLoader loader;
-            scene::AssetsStorage::shared_model_ptr asset_ptr = assets_storage_->get_model(scene::physical_objects::physical_light_object_constants::LIGHT_CONE_MODEL_FILE.data()); 
-            if (asset_ptr == nullptr) {    
-                assimp_wrapper::model_t model = loader.load_model(
-                    scene::physical_objects::physical_light_object_constants::LIGHT_CONE_MODEL_FILE, 
-                    assimp_wrapper::LIGHT_MODEL_POSTPROCESSING_FLAGS);
-
-                asset_ptr = assets_storage_->push_model(
-                    scene::physical_objects::physical_light_object_constants::LIGHT_CONE_MODEL_FILE.data(), 
-                    std::move(model));
-            }
+            scene::AssetsStorage::shared_asset_ptr asset_ptr = assets_storage_->get_or_load(
+                scene::physical_objects::physical_light_object_constants::LIGHT_CONE_MODEL_FILE, assimp_wrapper::LIGHT_MODEL_POSTPROCESSING_FLAGS); 
 
             std::shared_ptr<Shader> g_shader = scene_->get_internal_shader(
-                loader.has_height_map() ? scene::InternalShadersIDS::GEOMETRY_PATH_WITH_HEIGHT_MAP_SHADER : scene::InternalShadersIDS::GEOMETRY_PATH_SHADER);
+                asset_ptr->has_height_map ? scene::InternalShadersIDS::GEOMETRY_PATH_WITH_HEIGHT_MAP_SHADER : scene::InternalShadersIDS::GEOMETRY_PATH_SHADER);
         
             // TODO: despite on the same asset, ptr is unique per light obj, consider switching to unique_ptr
             std::shared_ptr<scene::physical_objects::ModelObject> light_model =

@@ -20,7 +20,6 @@ namespace assimp_wrapper
 
     public:
         model_t load_model(const std::filesystem::path &path, uint32_t postprocess_flags);
-        bool has_height_map() const;
     };
 
 } // namespace assimp_wrapper

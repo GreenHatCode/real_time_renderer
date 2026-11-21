@@ -3,7 +3,7 @@
 using namespace scene::physical_objects;
 
 ModelObject::ModelObject(
-    AssetsStorage::shared_model_ptr loaded_model, 
+    AssetsStorage::shared_asset_ptr loaded_model, 
     const std::string& object_name, 
     const std::shared_ptr<Shader>& g_path_shader,
     const std::shared_ptr<Shader>& shader
@@ -12,7 +12,7 @@ ModelObject::ModelObject(
 { }
 
 ModelObject::ModelObject(
-    AssetsStorage::shared_model_ptr loaded_model, 
+    AssetsStorage::shared_asset_ptr loaded_model, 
     const std::string &object_name, 
     std::optional<glm::vec3> color, 
     const std::shared_ptr<Shader> &g_path_shader, 

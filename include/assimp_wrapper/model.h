@@ -39,6 +39,7 @@ namespace assimp_wrapper
         uint32_t vertices_count;
         uint32_t faces_count;
         ModelType type;
+        bool has_height_map;
     };
 
 } // namespace assimp_wrapper

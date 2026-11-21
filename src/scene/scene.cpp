@@ -99,9 +99,9 @@ scene::Scene::Scene(const std::shared_ptr<AssetsStorage> &assets_storage)
         add_shader(shader);
 
         std::filesystem::path file_path = "resources/axes_lines.obj";
-        AssetsStorage::shared_model_ptr model = assets_storage_->push_model(
+        AssetsStorage::shared_asset_ptr model = assets_storage_->push_asset(
             file_path, std::move(loader.load_model(file_path, assimp_wrapper::POST_PROCESSING_FLAGS)));
-        std::shared_ptr<Shader> g_shader = get_internal_shader(loader.has_height_map() ? InternalShadersIDS::GEOMETRY_PATH_WITH_HEIGHT_MAP_SHADER : InternalShadersIDS::GEOMETRY_PATH_SHADER);
+        std::shared_ptr<Shader> g_shader = get_internal_shader(model->has_height_map ? InternalShadersIDS::GEOMETRY_PATH_WITH_HEIGHT_MAP_SHADER : InternalShadersIDS::GEOMETRY_PATH_SHADER);
         std::shared_ptr<scene::physical_objects::ModelObject> loaded_model = std::make_shared<scene::physical_objects::ModelObject>(
             model,
             "axes_lines_obj",
@@ -126,10 +126,10 @@ scene::Scene::Scene(const std::shared_ptr<AssetsStorage> &assets_storage)
         add_shader(shader);
 
         std::filesystem::path file_path = "resources/xz_face_grid.obj";
-        AssetsStorage::shared_model_ptr model = assets_storage_->push_model(
+        AssetsStorage::shared_asset_ptr model = assets_storage_->push_asset(
             file_path, std::move(loader.load_model(file_path, assimp_wrapper::POST_PROCESSING_FLAGS)));
 
-        std::shared_ptr<Shader> g_shader = get_internal_shader(loader.has_height_map() ? InternalShadersIDS::GEOMETRY_PATH_WITH_HEIGHT_MAP_SHADER : InternalShadersIDS::GEOMETRY_PATH_SHADER);
+        std::shared_ptr<Shader> g_shader = get_internal_shader(model->has_height_map  ? InternalShadersIDS::GEOMETRY_PATH_WITH_HEIGHT_MAP_SHADER : InternalShadersIDS::GEOMETRY_PATH_SHADER);
         std::shared_ptr<scene::physical_objects::ModelObject> loaded_model = std::make_shared<scene::physical_objects::ModelObject>(
             model,
             "xz_face_grid_obj_top",
@@ -175,9 +175,9 @@ scene::Scene::Scene(const std::shared_ptr<AssetsStorage> &assets_storage)
         add_shader(shader);
 
         std::filesystem::path file_path = "resources/xz_face_grid.obj";
-        AssetsStorage::shared_model_ptr model = assets_storage_->push_model(
+        AssetsStorage::shared_asset_ptr model = assets_storage_->push_asset(
             file_path, std::move(loader.load_model(file_path, assimp_wrapper::POST_PROCESSING_FLAGS)));
-        std::shared_ptr<Shader> g_shader = get_internal_shader(loader.has_height_map() ? InternalShadersIDS::GEOMETRY_PATH_WITH_HEIGHT_MAP_SHADER : InternalShadersIDS::GEOMETRY_PATH_SHADER);
+        std::shared_ptr<Shader> g_shader = get_internal_shader(model->has_height_map  ? InternalShadersIDS::GEOMETRY_PATH_WITH_HEIGHT_MAP_SHADER : InternalShadersIDS::GEOMETRY_PATH_SHADER);
         std::shared_ptr<scene::physical_objects::ModelObject> loaded_model = std::make_shared<scene::physical_objects::ModelObject>(
             model,
             "xz_solid_face_obj",
@@ -273,6 +273,21 @@ bool scene::Scene::delete_shader(const std::string &name)
 const std::vector<std::shared_ptr<scene::physical_objects::ModelObject>>& scene::Scene::get_model_objects() const &
 {
     return model_objects_;
+}
+
+std::shared_ptr<scene::physical_objects::ModelObject> scene::Scene::get_model_object(const std::string &name) const
+{
+    auto model_obj_it = std::find_if(
+        model_objects_.begin(), 
+        model_objects_.end(), 
+        [name](const std::shared_ptr<scene::physical_objects::PhysicalObject>& obj)
+        {
+            return obj->get_name() == name;
+        }
+    );
+
+    if (model_obj_it != model_objects_.end()) return *model_obj_it;
+    else return nullptr;
 }
 
 const std::vector<scene::Scene::internal_physical_object>& scene::Scene::get_internal_objects() const &

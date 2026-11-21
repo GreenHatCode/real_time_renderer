@@ -18,7 +18,7 @@ namespace scene::physical_objects
     }
 
     class ModelObject final: public PhysicalObject {
-        AssetsStorage::shared_model_ptr model_;
+        AssetsStorage::shared_asset_ptr model_;
         std::shared_ptr<Shader> g_path_shader_;
         std::shared_ptr<Shader> shader_;
         std::string name_;
@@ -27,12 +27,12 @@ namespace scene::physical_objects
 
     public:
         ModelObject(
-            AssetsStorage::shared_model_ptr loaded_model, 
+            AssetsStorage::shared_asset_ptr loaded_model, 
             const std::string& object_name,
             const std::shared_ptr<Shader>& g_path_shader, 
             const std::shared_ptr<Shader>& shader = nullptr);
         ModelObject(
-            AssetsStorage::shared_model_ptr loaded_model, 
+            AssetsStorage::shared_asset_ptr loaded_model, 
             const std::string& object_name,
             std::optional<glm::vec3> color, 
             const std::shared_ptr<Shader>& g_path_shader, 

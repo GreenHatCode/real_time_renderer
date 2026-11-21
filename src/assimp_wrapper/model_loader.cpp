@@ -194,11 +194,7 @@ model_t ModelLoader::load_model(const std::filesystem::path &path, uint32_t post
         .materials=std::move(materials_),
         .vertices_count=vertices_count_,
         .faces_count=faces_count_,
-        .type=loaded_model_type
+        .type=loaded_model_type,
+        .has_height_map=height_map_flag_
     };
-}
-
-bool assimp_wrapper::ModelLoader::has_height_map() const
-{
-    return height_map_flag_;
 }

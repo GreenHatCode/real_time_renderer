@@ -45,6 +45,7 @@ namespace scene
         bool delete_shader(const std::string &name);
 
         const std::vector<std::shared_ptr<scene::physical_objects::ModelObject>>& get_model_objects() const &;
+        std::shared_ptr<scene::physical_objects::ModelObject> get_model_object(const std::string &name) const;
         const std::vector<internal_physical_object>& get_internal_objects() const &;
         const std::vector<std::shared_ptr<Shader>>& get_shaders() const &;
 
