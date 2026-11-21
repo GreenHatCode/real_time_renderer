@@ -1,14 +1,13 @@
 #pragma once
 #include <cstdint>
-#include "scene/physical_objects/physical_object.h"
 #include "scene/physical_objects/light_model_object.h"
 #include "scene/physical_objects/model_object.h"
 #include "scene/lights/light_base.h"
 #include <memory>
-#include <map>
 #include <filesystem>
 #include "shader/shader.h"
 #include <vector>
+#include "scene/assets_storage.h"
 
 namespace scene
 {
@@ -22,7 +21,6 @@ namespace scene
     };
 
     class Scene {
-
     public:
         struct internal_physical_object {
             std::shared_ptr<scene::physical_objects::PhysicalObject> ptr;
@@ -31,6 +29,7 @@ namespace scene
         };
         
     private:
+        const std::shared_ptr<AssetsStorage> assets_storage_;
 
         std::vector<std::shared_ptr<scene::physical_objects::ModelObject>> model_objects_;
         std::vector<std::shared_ptr<scene::physical_objects::LightModelObject>> light_model_objects_;
@@ -43,7 +42,7 @@ namespace scene
         uint32_t total_faces_count_;
 
     public:
-        Scene();
+        Scene(const std::shared_ptr<AssetsStorage>& assets_storage);
         void add_object(const std::shared_ptr<scene::physical_objects::ModelObject>& ptr);
         void add_object(const std::shared_ptr<scene::physical_objects::LightModelObject>& ptr);
         void add_light(const std::shared_ptr<scene::lights::LightBase>& ptr);

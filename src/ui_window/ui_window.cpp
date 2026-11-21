@@ -7,8 +7,9 @@
 #include "assimp_wrapper/model_loader.h"
 #include "renderer/constants.h"
 
-UIWindow::UIWindow(const std::shared_ptr<scene::Scene> &scene)
+UIWindow::UIWindow(const std::shared_ptr<scene::Scene> &scene, const std::shared_ptr<scene::AssetsStorage>& assets_storage)
     : scene_(scene)
+    , assets_storage_(assets_storage)
     , model_dialog_state_{.model_file_path="", .shader_name="", .name="", .flip_normals=false}
     , shader_dialog_state_{.vert_shader_file_path="", .frag_shader_file_path="", .geom_shader_file_path="", .name=""}
     , light_dialog_state_{.light_name="", .type=static_cast<int32_t>(scene::lights::LightType::DIRECTIONAL_LIGHT)}
@@ -546,12 +547,22 @@ void UIWindow::load_model(const std::string &shader_name, const std::string &nam
 
     try {
         assimp_wrapper::ModelLoader loader;
-        assimp_wrapper::model_t model = loader.load_model(file_path, assimp_wrapper::POST_PROCESSING_FLAGS | additional_post_processing_flags);
+        scene::AssetsStorage::shared_model_ptr asset_ptr = assets_storage_->get_model(file_path); 
+        if (asset_ptr == nullptr) {    
+            assimp_wrapper::model_t model = loader.load_model(
+                file_path, 
+                assimp_wrapper::POST_PROCESSING_FLAGS | additional_post_processing_flags);
+
+            asset_ptr = assets_storage_->push_model(
+                file_path, 
+                std::move(model));
+        }
+
         std::shared_ptr<Shader> g_shader = scene_->get_internal_shader(
             loader.has_height_map() ? scene::InternalShadersIDS::GEOMETRY_PATH_WITH_HEIGHT_MAP_SHADER : scene::InternalShadersIDS::GEOMETRY_PATH_SHADER);
         
         std::shared_ptr<scene::physical_objects::ModelObject> loaded_model = std::make_shared<scene::physical_objects::ModelObject>(
-            std::move(model),
+            asset_ptr,
             name,
             g_shader,
             model_shader
@@ -601,13 +612,24 @@ void UIWindow::add_light(const std::string &name, scene::lights::LightType type,
             }
 
             assimp_wrapper::ModelLoader loader;
-            assimp_wrapper::model_t model = loader.load_model(scene::physical_objects::physical_light_object_constants::LIGHT_SPHERE_MODEL_FILE, assimp_wrapper::LIGHT_MODEL_POSTPROCESSING_FLAGS);
+            scene::AssetsStorage::shared_model_ptr asset_ptr = assets_storage_->get_model(scene::physical_objects::physical_light_object_constants::LIGHT_SPHERE_MODEL_FILE.data()); 
+            if (asset_ptr == nullptr) {    
+                assimp_wrapper::model_t model = loader.load_model(
+                    scene::physical_objects::physical_light_object_constants::LIGHT_SPHERE_MODEL_FILE, 
+                    assimp_wrapper::LIGHT_MODEL_POSTPROCESSING_FLAGS);
+
+                asset_ptr = assets_storage_->push_model(
+                    scene::physical_objects::physical_light_object_constants::LIGHT_SPHERE_MODEL_FILE.data(), 
+                    std::move(model));
+
+            }
+
             std::shared_ptr<Shader> g_shader = scene_->get_internal_shader(
                 loader.has_height_map() ? scene::InternalShadersIDS::GEOMETRY_PATH_WITH_HEIGHT_MAP_SHADER : scene::InternalShadersIDS::GEOMETRY_PATH_SHADER);
         
             std::shared_ptr<scene::physical_objects::LightModelObject> light_model =
                 std::make_shared<scene::physical_objects::LightModelObject>(
-                    std::move(model),
+                    asset_ptr,
                     name + std::string(scene::physical_objects::physical_light_object_constants::LIGHT_MODEL_OBJECT_NAME_SUFFIX),
                     glm::vec3(1.0f),
                     g_shader,
@@ -631,15 +653,24 @@ void UIWindow::add_light(const std::string &name, scene::lights::LightType type,
                 return;
             }
 
-
             assimp_wrapper::ModelLoader loader;
-            assimp_wrapper::model_t model = loader.load_model(scene::physical_objects::physical_light_object_constants::LIGHT_CONE_MODEL_FILE, assimp_wrapper::LIGHT_MODEL_POSTPROCESSING_FLAGS);
+            scene::AssetsStorage::shared_model_ptr asset_ptr = assets_storage_->get_model(scene::physical_objects::physical_light_object_constants::LIGHT_CONE_MODEL_FILE.data()); 
+            if (asset_ptr == nullptr) {    
+                assimp_wrapper::model_t model = loader.load_model(
+                    scene::physical_objects::physical_light_object_constants::LIGHT_CONE_MODEL_FILE, 
+                    assimp_wrapper::LIGHT_MODEL_POSTPROCESSING_FLAGS);
+
+                asset_ptr = assets_storage_->push_model(
+                    scene::physical_objects::physical_light_object_constants::LIGHT_CONE_MODEL_FILE.data(), 
+                    std::move(model));
+            }
+
             std::shared_ptr<Shader> g_shader = scene_->get_internal_shader(
                 loader.has_height_map() ? scene::InternalShadersIDS::GEOMETRY_PATH_WITH_HEIGHT_MAP_SHADER : scene::InternalShadersIDS::GEOMETRY_PATH_SHADER);
         
             std::shared_ptr<scene::physical_objects::LightModelObject> light_model =
                 std::make_shared<scene::physical_objects::LightModelObject>(
-                    std::move(model),
+                    asset_ptr,
                     name + std::string(scene::physical_objects::physical_light_object_constants::LIGHT_MODEL_OBJECT_NAME_SUFFIX),
                     glm::vec3(1.0f),
                     g_shader,
@@ -648,8 +679,6 @@ void UIWindow::add_light(const std::string &name, scene::lights::LightType type,
             std::shared_ptr<scene::lights::SpotLight> spl = std::make_shared<scene::lights::SpotLight>(name, light_model, position, direction);
             
             
-            
-
             
             spl->set_direction(direction); // todo: remove on release
             spl->set_position(position); // todo: remove on release

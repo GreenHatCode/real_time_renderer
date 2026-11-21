@@ -236,8 +236,9 @@ App::App(uint32_t screen_width, uint32_t screen_height)
         scene::lights::lighting_constants::DIRECTIONAL_LIGHT_DEFAULT_FAR_PLANE));
 #endif
 
-    scene_ = std::make_shared<scene::Scene>();
-    imgui_window_ = std::make_unique<UIWindow>(scene_);
+    assets_storage_ = std::make_shared<scene::AssetsStorage>();
+    scene_ = std::make_shared<scene::Scene>(assets_storage_);
+    imgui_window_ = std::make_unique<UIWindow>(scene_, assets_storage_);
     renderer_ = std::make_unique<renderer::Renderer>(scene_);
 
     spdlog::info("Created app with screen size: width={}, height={}", screen_width, screen_height);
@@ -255,12 +256,16 @@ void App::load_sources_debug()
     imgui_window_->load_shader("blending", "shaders_sources/blending/vertex_shader.vert", "shaders_sources/blending/fragment_shader.frag");
 
     // imgui_window_->load_model("assimp", "televisor", "resources/televisor/televisor.obj", aiProcess_FlipUVs); 
-    // imgui_window_->load_model("assimp", "spider", "resources/assimp-mdb/model-db/Obj/Spider/spider.obj");
+    // imgui_window_->load_model("assimp", "spider", "resources/assimp-mdb/model-db/Obj/Spider/spider.obj", 0);
     // imgui_window_->load_model("blending", "window", "resources/transparent_window/tinker.obj", 0);
     // imgui_window_->load_model("simple", "bread", "resources/bread_normal_mapping/3DBread010_SQ-1K-JPG.obj", 0, glm::vec3(100.0f));
-    imgui_window_->load_model("simple", "bunny", "resources/stanford-bunny.obj", 0, glm::vec3(100.0f));
+    // imgui_window_->load_model("simple", "bunny", "resources/terrarium_bots_nerdscribbles/scene.gltf", aiProcess_FlipUVs);
+    imgui_window_->load_model("simple", "zero_two", "resources/zero_two_2_anime_girl_wifu/scene.gltf", aiProcess_FlipUVs, glm::vec3(100.0f));
+    imgui_window_->load_model("simple", "zero_two2", "resources/zero_two_2_anime_girl_wifu/scene.gltf", aiProcess_FlipUVs, glm::vec3(100.0f));
+    imgui_window_->load_model("simple", "zero_two3", "resources/zero_two_2_anime_girl_wifu/scene.gltf", aiProcess_FlipUVs, glm::vec3(100.0f));
+    imgui_window_->load_model("simple", "zero_two4", "resources/zero_two_2_anime_girl_wifu/scene.gltf", aiProcess_FlipUVs, glm::vec3(100.0f));
     // imgui_window_->load_model("lighting", "multi_cube", "resources/multi_cube/tinker.obj", 0);
-
+    // imgui_window_->load_model("simple", "robots", "/home/greenhat/curr_tasks/blender_test/scene.gltf", aiProcess_FlipUVs);
 
 #if 1
     // imgui_window_->add_light("s1", scene::lights::LightType::SPOT_LIGHT);

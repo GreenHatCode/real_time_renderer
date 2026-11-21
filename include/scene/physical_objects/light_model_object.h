@@ -2,6 +2,7 @@
 #include "scene/i_scene_object.h"
 #include "assimp_wrapper/model.h"
 #include "scene/physical_objects/physical_object.h"
+#include "scene/assets_storage.h"
 
 namespace scene::physical_objects
 {
@@ -17,7 +18,7 @@ namespace scene::physical_objects
     }
 
     class LightModelObject final: public PhysicalObject {
-        assimp_wrapper::model_t model_;
+        AssetsStorage::shared_model_ptr model_;
         std::string name_;
         std::shared_ptr<Shader> g_path_shader_;
         std::shared_ptr<Shader> shader_;
@@ -25,7 +26,7 @@ namespace scene::physical_objects
 
     public:
         LightModelObject(
-            assimp_wrapper::model_t&& loaded_model, 
+            AssetsStorage::shared_model_ptr loaded_model, 
             const std::string& object_name, 
             glm::vec3 color, 
             const std::shared_ptr<Shader>& g_path_shader,

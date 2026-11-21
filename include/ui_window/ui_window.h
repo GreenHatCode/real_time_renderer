@@ -45,6 +45,7 @@ class UIWindow final {
 
 private: // do not expose outside
     std::shared_ptr<scene::Scene> scene_;
+    std::shared_ptr<scene::AssetsStorage> assets_storage_;
 
     double prev_s_ = 0.0;
     double title_countdown_s_ = 0.1;
@@ -72,7 +73,7 @@ private: // should be accessible
     float gamma_;
 
 public:
-    UIWindow(const std::shared_ptr<scene::Scene>& scene);
+    UIWindow(const std::shared_ptr<scene::Scene>& scene, const std::shared_ptr<scene::AssetsStorage>& assets_storage);
     void render_window();
     glm::vec4 get_clear_color() const;
     renderer::post_processing::PostProcessingTypes get_post_processing_type() const;

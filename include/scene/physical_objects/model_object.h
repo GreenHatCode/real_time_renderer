@@ -2,18 +2,19 @@
 #include "scene/physical_objects/physical_object.h"
 #include "scene/i_scene_object.h"
 #include "assimp_wrapper/model.h"
+#include "scene/assets_storage.h"
 
 namespace scene::physical_objects
 {
     class ModelObject final: public PhysicalObject {
-        assimp_wrapper::model_t model_;
+        AssetsStorage::shared_model_ptr model_;
         std::shared_ptr<Shader> g_path_shader_;
         std::shared_ptr<Shader> shader_;
         std::string name_;
         
     public:
         ModelObject(
-            assimp_wrapper::model_t&& loaded_model, 
+            AssetsStorage::shared_model_ptr loaded_model, 
             const std::string& object_name,
             const std::shared_ptr<Shader>& g_path_shader, 
             const std::shared_ptr<Shader>& shader = nullptr);

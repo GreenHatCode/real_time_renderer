@@ -7,7 +7,7 @@ using namespace scene::physical_objects;
 using namespace physical_light_object_constants;
 
 LightModelObject::LightModelObject(
-    assimp_wrapper::model_t&& loaded_model, 
+    AssetsStorage::shared_model_ptr loaded_model, 
     const std::string& object_name, 
     glm::vec3 color, 
     const std::shared_ptr<Shader>& g_path_shader,
@@ -25,12 +25,12 @@ LightModelObject::LightModelObject(
 
 uint32_t LightModelObject::get_vertices_count() const
 {
-    return model_.vertices_count;
+    return model_->vertices_count;
 }
 
 uint32_t LightModelObject::get_faces_count() const
 {
-    return model_.faces_count;
+    return model_->faces_count;
 }
 
 void LightModelObject::set_shader(const std::shared_ptr<Shader> &shader)
@@ -62,14 +62,14 @@ void LightModelObject::render(GLenum draw_mode, bool render_transparent_meshes, 
     sh->set_uniform("u_light_object_color", color_);
     
     if (render_transparent_meshes) {
-        for (auto& mesh : model_.transparent_meshes) {
-            model_.materials[mesh.get_material_index()].bind(*sh);
+        for (auto& mesh : model_->transparent_meshes) {
+            model_->materials[mesh.get_material_index()].bind(*sh);
             mesh.render(draw_mode);
         }
     }
     else {
-        for (auto& mesh : model_.opaque_meshes) {
-            model_.materials[mesh.get_material_index()].bind(*sh);
+        for (auto& mesh : model_->opaque_meshes) {
+            model_->materials[mesh.get_material_index()].bind(*sh);
             mesh.render(draw_mode);
         }
     }
@@ -82,7 +82,7 @@ void scene::physical_objects::LightModelObject::render_geometry_path(GLenum draw
 
 assimp_wrapper::ModelType LightModelObject::model_type() const
 {
-    return model_.type;
+    return model_->type;
 }
 
 void LightModelObject::set_color(glm::vec3 color)

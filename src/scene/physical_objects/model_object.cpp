@@ -3,7 +3,7 @@
 using namespace scene::physical_objects;
 
 ModelObject::ModelObject(
-    assimp_wrapper::model_t&& loaded_model, 
+    AssetsStorage::shared_model_ptr loaded_model, 
     const std::string& object_name, 
     const std::shared_ptr<Shader>& g_path_shader,
     const std::shared_ptr<Shader>& shader
@@ -18,12 +18,12 @@ ModelObject::ModelObject(
 
 uint32_t ModelObject::get_vertices_count() const
 {
-    return model_.vertices_count;
+    return model_->vertices_count;
 }
 
 uint32_t ModelObject::get_faces_count() const
 {
-    return model_.faces_count;
+    return model_->faces_count;
 }
 
 void ModelObject::set_shader(const std::shared_ptr<Shader> &shader)
@@ -54,14 +54,14 @@ void ModelObject::render(GLenum draw_mode, bool render_transparent_meshes, const
     sh->set_uniform("u_normal_mat", normal_matrix());
 
     if (render_transparent_meshes) {
-        for (auto& mesh : model_.transparent_meshes) {
-            model_.materials[mesh.get_material_index()].bind(*sh);
+        for (auto& mesh : model_->transparent_meshes) {
+            model_->materials[mesh.get_material_index()].bind(*sh);
             mesh.render(draw_mode);
         }
     }
     else {
-        for (auto& mesh : model_.opaque_meshes) {
-            model_.materials[mesh.get_material_index()].bind(*sh);
+        for (auto& mesh : model_->opaque_meshes) {
+            model_->materials[mesh.get_material_index()].bind(*sh);
             mesh.render(draw_mode);
         }
     }
@@ -75,5 +75,5 @@ void scene::physical_objects::ModelObject::render_geometry_path(GLenum draw_mode
 
 assimp_wrapper::ModelType ModelObject::model_type() const
 {
-    return model_.type;
+    return model_->type;
 }

@@ -15,6 +15,7 @@ class App {
     };
 
     std::unique_ptr<ICamera> camera_;
+    std::shared_ptr<scene::AssetsStorage> assets_storage_;
     std::shared_ptr<scene::Scene> scene_;
     std::unique_ptr<renderer::Renderer> renderer_;
     std::unique_ptr<UIWindow> imgui_window_;
