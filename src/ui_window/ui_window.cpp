@@ -1,6 +1,5 @@
 #include "ui_window/ui_window.h"
 #include "misc/cpp/imgui_stdlib.h"
-#include "scene/physical_objects/light_model_object.h"
 #include "glm/gtx/quaternion.hpp"
 #include "assimp_wrapper/mesh.h"
 #include "renderer/renderer.h"
@@ -25,6 +24,8 @@ UIWindow::UIWindow(const std::shared_ptr<scene::Scene> &scene, const std::shared
     , render_xz_grid_(false)
     , render_xz_surface_(false)
     , gamma_(2.2f)
+    , total_vertices_count_(0)
+    , total_faces_count_(0)
 {
 
 }
@@ -80,8 +81,8 @@ void UIWindow::render_window()
     // rendering statistics
     ImGui::Text("App average FPS: %.2f", calculate_fps());
     ImGui::Text("App frame time: %.2f", delta_time_);
-    ImGui::Text("Total vertices count: %d", scene_->get_total_vertices_count());
-    ImGui::Text("Total faces count: %d", scene_->get_total_faces_count());
+    ImGui::Text("Total vertices count: %d", total_vertices_count_);
+    ImGui::Text("Total faces count: %d", total_faces_count_);
     ImGui::Text("GPU time: %.2f", gpu_time_to_display_);
     ImGui::Text("CPU time: %.2f", cpu_time_to_display_);
 }
@@ -173,6 +174,9 @@ void UIWindow::render_model_dialog()
         ImGui::SameLine();
 
         if (ImGui::Button("Delete")) {
+
+            total_vertices_count_ -= model_inspector_state_.selected_model_ptr->get_vertices_count();
+            total_faces_count_ -= model_inspector_state_.selected_model_ptr->get_faces_count();
             model_inspector_state_.selected_model_ptr = nullptr;
             scene_->delete_scene_object(model_dialog_state_.name);
         }
@@ -249,12 +253,20 @@ void UIWindow::render_light_dialog()
             case scene::lights::LightType::POINT_LIGHT:
             {
                 scene::lights::PointLight& light_ref = static_cast<scene::lights::PointLight&>(*light);
+
+                total_vertices_count_ -= light_ref.get_model_ptr()->get_vertices_count();
+                total_faces_count_ -= light_ref.get_model_ptr()->get_faces_count();
+
                 scene_->delete_scene_object(light_ref.get_model_ptr()->get_name());
             }
                 break;
             case scene::lights::LightType::SPOT_LIGHT:
             {
                 scene::lights::SpotLight& light_ref = static_cast<scene::lights::SpotLight&>(*light);
+
+                total_vertices_count_ -= light_ref.get_model_ptr()->get_vertices_count();
+                total_faces_count_ -= light_ref.get_model_ptr()->get_faces_count();
+
                 scene_->delete_scene_object(light_ref.get_model_ptr()->get_name());
             }
                 break;
@@ -570,6 +582,10 @@ void UIWindow::load_model(const std::string &shader_name, const std::string &nam
 
         loaded_model->scale(scale_vec);
         scene_->add_object(loaded_model);
+
+        total_vertices_count_ += loaded_model->get_vertices_count();
+        total_faces_count_ += loaded_model->get_faces_count();
+
     } catch (const std::exception &e) {
         spdlog::error("Caught exception during loading model {}, what: {}", file_path.c_str(), e.what());
     }
@@ -627,8 +643,9 @@ void UIWindow::add_light(const std::string &name, scene::lights::LightType type,
             std::shared_ptr<Shader> g_shader = scene_->get_internal_shader(
                 loader.has_height_map() ? scene::InternalShadersIDS::GEOMETRY_PATH_WITH_HEIGHT_MAP_SHADER : scene::InternalShadersIDS::GEOMETRY_PATH_SHADER);
         
-            std::shared_ptr<scene::physical_objects::LightModelObject> light_model =
-                std::make_shared<scene::physical_objects::LightModelObject>(
+            // TODO: despite on the same asset, ptr is unique per light obj, consider switching to unique_ptr
+            std::shared_ptr<scene::physical_objects::ModelObject> light_model = 
+                std::make_shared<scene::physical_objects::ModelObject>(
                     asset_ptr,
                     name + std::string(scene::physical_objects::physical_light_object_constants::LIGHT_MODEL_OBJECT_NAME_SUFFIX),
                     glm::vec3(1.0f),
@@ -638,7 +655,9 @@ void UIWindow::add_light(const std::string &name, scene::lights::LightType type,
             std::shared_ptr<scene::lights::PointLight> pl = std::make_shared<scene::lights::PointLight>(name, light_model, position);
             
             scene_->add_light(pl);
-            scene_->add_object(light_model);
+            total_vertices_count_ += light_model->get_vertices_count();
+            total_faces_count_ += light_model->get_faces_count();
+
         } catch (const std::exception& e) {
             spdlog::error("Failed to add PointLight: {}", e.what());
         }
@@ -668,8 +687,9 @@ void UIWindow::add_light(const std::string &name, scene::lights::LightType type,
             std::shared_ptr<Shader> g_shader = scene_->get_internal_shader(
                 loader.has_height_map() ? scene::InternalShadersIDS::GEOMETRY_PATH_WITH_HEIGHT_MAP_SHADER : scene::InternalShadersIDS::GEOMETRY_PATH_SHADER);
         
-            std::shared_ptr<scene::physical_objects::LightModelObject> light_model =
-                std::make_shared<scene::physical_objects::LightModelObject>(
+            // TODO: despite on the same asset, ptr is unique per light obj, consider switching to unique_ptr
+            std::shared_ptr<scene::physical_objects::ModelObject> light_model =
+                std::make_shared<scene::physical_objects::ModelObject>(
                     asset_ptr,
                     name + std::string(scene::physical_objects::physical_light_object_constants::LIGHT_MODEL_OBJECT_NAME_SUFFIX),
                     glm::vec3(1.0f),
@@ -683,11 +703,12 @@ void UIWindow::add_light(const std::string &name, scene::lights::LightType type,
             spl->set_direction(direction); // todo: remove on release
             spl->set_position(position); // todo: remove on release
             
-            spl->set_model_ptr(light_model);
             light_model->scale(glm::vec3(0.15f));
             
             scene_->add_light(spl);
-            scene_->add_object(light_model);
+            total_vertices_count_ += light_model->get_vertices_count();
+            total_faces_count_ += light_model->get_faces_count();
+
         } catch (const std::exception& e) {
             spdlog::error("Failed to add PointLight: {}", e.what());
         }

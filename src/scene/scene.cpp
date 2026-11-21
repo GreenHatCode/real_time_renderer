@@ -8,8 +8,6 @@ using namespace scene;
 
 scene::Scene::Scene(const std::shared_ptr<AssetsStorage> &assets_storage)
     : assets_storage_(assets_storage)
-    , total_vertices_count_(0)
-    , total_faces_count_(0)
 {
     // add internal objects that will be used but not displayed in ui
 
@@ -199,15 +197,6 @@ scene::Scene::Scene(const std::shared_ptr<AssetsStorage> &assets_storage)
 void scene::Scene::add_object(const std::shared_ptr<scene::physical_objects::ModelObject> &ptr)
 {
     model_objects_.push_back(ptr);
-    total_vertices_count_ += ptr->get_vertices_count();
-    total_faces_count_ += ptr->get_faces_count();
-}
-
-void scene::Scene::add_object(const std::shared_ptr<scene::physical_objects::LightModelObject> &ptr)
-{
-    light_model_objects_.push_back(ptr);
-    total_vertices_count_ += ptr->get_vertices_count();
-    total_faces_count_ += ptr->get_faces_count();
 }
 
 void scene::Scene::add_light(const std::shared_ptr<scene::lights::LightBase> &ptr)
@@ -232,30 +221,9 @@ bool scene::Scene::delete_scene_object(const std::string &name)
     );
 
     if (model_obj_it != model_objects_.end()) {
-        total_vertices_count_ -= (*model_obj_it)->get_vertices_count();
-        total_faces_count_ -= (*model_obj_it)->get_faces_count();
-
         model_objects_.erase(model_obj_it);
         return true;
     }
-
-
-    auto light_model_obj_it = std::find_if(
-        light_model_objects_.begin(), 
-        light_model_objects_.end(), 
-        [name](const std::shared_ptr<scene::physical_objects::PhysicalObject>& obj)
-        {
-            return obj->get_name() == name;
-        }
-    );
-
-    if (light_model_obj_it != light_model_objects_.end()) {
-        total_vertices_count_ -= (*light_model_obj_it)->get_vertices_count();
-        total_faces_count_ -= (*light_model_obj_it)->get_faces_count();
-
-        light_model_objects_.erase(light_model_obj_it);
-        return true;
-    } 
 
 
     auto light_it = std::find_if(
@@ -305,11 +273,6 @@ bool scene::Scene::delete_shader(const std::string &name)
 const std::vector<std::shared_ptr<scene::physical_objects::ModelObject>>& scene::Scene::get_model_objects() const &
 {
     return model_objects_;
-}
-
-const std::vector<std::shared_ptr<scene::physical_objects::LightModelObject>>& scene::Scene::get_light_objects() const &
-{
-    return light_model_objects_;
 }
 
 const std::vector<scene::Scene::internal_physical_object>& scene::Scene::get_internal_objects() const &
@@ -369,14 +332,4 @@ std::shared_ptr<Shader> scene::Scene::get_internal_shader(InternalShadersIDS id)
         spdlog::error("There is no shader with id={}", static_cast<int>(id));
         return nullptr;
     }
-}
-
-uint32_t scene::Scene::get_total_vertices_count() const
-{
-    return total_vertices_count_;
-}
-
-uint32_t scene::Scene::get_total_faces_count() const
-{
-    return total_faces_count_;
 }

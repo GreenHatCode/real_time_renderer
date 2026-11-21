@@ -9,7 +9,7 @@ using namespace renderer;
 
 scene::lights::SpotLight::SpotLight(
     const std::string &name,
-    const std::shared_ptr<scene::physical_objects::LightModelObject> &cone_model,
+    const std::shared_ptr<scene::physical_objects::ModelObject> &cone_model,
     glm::vec3 position,
     glm::vec3 direction,
     glm::vec3 rgb_color,
@@ -62,7 +62,7 @@ float scene::lights::SpotLight::calculate_far_plane(float threshold) const
 void scene::lights::SpotLight::set_color(glm::vec3 rgb_color)
 {
     color_rgb_ = glm::clamp(rgb_color, MIN_LIGHTING_COLOR_VALUE, MAX_LIGHTING_COLOR_VALUE);
-    light_cone_->set_color(color_rgb_);
+    light_cone_->set_color_override(color_rgb_);
 }
 
 glm::vec3 scene::lights::SpotLight::get_color() const
@@ -158,12 +158,7 @@ glm::mat4 scene::lights::SpotLight::projection_matrix(float framebuffer_width, f
     return proj_mat_;
 }
 
-void scene::lights::SpotLight::set_model_ptr(const std::shared_ptr<scene::physical_objects::LightModelObject> &value)
-{
-    light_cone_ = value;
-}
-
-std::shared_ptr<scene::physical_objects::LightModelObject> scene::lights::SpotLight::get_model_ptr() const
+std::shared_ptr<scene::physical_objects::ModelObject> scene::lights::SpotLight::get_model_ptr() const
 {
     return light_cone_;
 }

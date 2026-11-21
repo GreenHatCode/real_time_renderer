@@ -38,6 +38,8 @@ namespace scene::lights
         std::string get_name() const override;
         LightType get_type() const override;
         void upload_components(Shader &obj_shader, size_t light_idx) const override;
+
+        std::shared_ptr<scene::physical_objects::ModelObject> get_model_ptr() const override;
     };
 
 } // namespace scene::lights

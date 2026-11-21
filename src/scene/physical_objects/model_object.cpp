@@ -8,13 +8,23 @@ ModelObject::ModelObject(
     const std::shared_ptr<Shader>& g_path_shader,
     const std::shared_ptr<Shader>& shader
 )
+    : ModelObject(loaded_model, object_name, std::nullopt, g_path_shader, shader)
+{ }
+
+ModelObject::ModelObject(
+    AssetsStorage::shared_model_ptr loaded_model, 
+    const std::string &object_name, 
+    std::optional<glm::vec3> color, 
+    const std::shared_ptr<Shader> &g_path_shader, 
+    const std::shared_ptr<Shader> &shader
+)
     : PhysicalObject()
     , model_(std::move(loaded_model))
     , g_path_shader_(g_path_shader)
     , shader_(shader)
     , name_(object_name)
-{
-}
+    , color_override_(color)
+{ }
 
 uint32_t ModelObject::get_vertices_count() const
 {
@@ -36,7 +46,7 @@ std::shared_ptr<Shader> ModelObject::get_shader() const
     return shader_;
 }
 
-std::shared_ptr<Shader> scene::physical_objects::ModelObject::get_geometry_path_shader() const
+std::shared_ptr<Shader> ModelObject::get_geometry_path_shader() const
 {
     return g_path_shader_;
 }
@@ -52,6 +62,7 @@ void ModelObject::render(GLenum draw_mode, bool render_transparent_meshes, const
 
     sh->set_uniform("u_model_mat", model_matrix());
     sh->set_uniform("u_normal_mat", normal_matrix());
+    if (color_override_.has_value()) sh->set_uniform("u_light_object_color", *color_override_);
 
     if (render_transparent_meshes) {
         for (auto& mesh : model_->transparent_meshes) {
@@ -68,7 +79,7 @@ void ModelObject::render(GLenum draw_mode, bool render_transparent_meshes, const
 
 }
 
-void scene::physical_objects::ModelObject::render_geometry_path(GLenum draw_mode) const
+void ModelObject::render_geometry_path(GLenum draw_mode) const
 {
     render(draw_mode, false, g_path_shader_);
 }
@@ -76,4 +87,9 @@ void scene::physical_objects::ModelObject::render_geometry_path(GLenum draw_mode
 assimp_wrapper::ModelType ModelObject::model_type() const
 {
     return model_->type;
+}
+
+void ModelObject::set_color_override(std::optional<glm::vec3> color)
+{
+    color_override_ = color;
 }

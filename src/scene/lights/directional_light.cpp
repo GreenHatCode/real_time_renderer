@@ -2,9 +2,10 @@
 #include "renderer/renderer.h"
 #include "renderer/constants.h"
 
+using namespace scene::lights;
 using namespace scene::lights::lighting_constants;
 
-scene::lights::DirectionalLight::DirectionalLight(
+DirectionalLight::DirectionalLight(
     const std::string& name, 
     glm::vec3 ambient, 
     glm::vec3 diffuse, 
@@ -29,32 +30,32 @@ scene::lights::DirectionalLight::DirectionalLight(
     );
 }
 
-void scene::lights::DirectionalLight::set_color(glm::vec3 rgb_color)
+void DirectionalLight::set_color(glm::vec3 rgb_color)
 {
     color_rgb_ = glm::clamp(rgb_color, MIN_LIGHTING_COLOR_VALUE, MAX_LIGHTING_COLOR_VALUE);
 }
 
-glm::vec3 scene::lights::DirectionalLight::get_color() const
+glm::vec3 DirectionalLight::get_color() const
 {
     return color_rgb_;
 }
 
-void scene::lights::DirectionalLight::set_direction(glm::vec3 direction)
+void DirectionalLight::set_direction(glm::vec3 direction)
 {
     direction_ = glm::normalize(direction);
 }
 
-glm::vec3 scene::lights::DirectionalLight::get_direction() const
+glm::vec3 DirectionalLight::get_direction() const
 {
     return direction_;
 }
 
-size_t scene::lights::DirectionalLight::get_view_count() const
+size_t DirectionalLight::get_view_count() const
 {
     return VIEW_COUNT;
 }
 
-glm::mat4 scene::lights::DirectionalLight::view_matrix(size_t face_idx) const
+glm::mat4 DirectionalLight::view_matrix(size_t face_idx) const
 {
     glm::vec3 position = -direction_ * DISTANCE_FROM_DIRECTION_PRESCALER;
 
@@ -66,22 +67,22 @@ glm::mat4 scene::lights::DirectionalLight::view_matrix(size_t face_idx) const
     return glm::lookAt(position, LOOK_POINT, renderer::defaults::WORLD_UP);
 }
 
-glm::mat4 scene::lights::DirectionalLight::projection_matrix(float framebuffer_width, float framebuffer_height) const
+glm::mat4 DirectionalLight::projection_matrix(float framebuffer_width, float framebuffer_height) const
 {
     return ortho_mat_;
 }
 
-std::string scene::lights::DirectionalLight::get_name() const
+std::string DirectionalLight::get_name() const
 {
     return name_;
 }
 
-scene::lights::LightType scene::lights::DirectionalLight::get_type() const
+LightType DirectionalLight::get_type() const
 {
     return type_;
 }
 
-void scene::lights::DirectionalLight::upload_components(Shader& obj_shader, size_t light_idx) const
+void DirectionalLight::upload_components(Shader& obj_shader, size_t light_idx) const
 {
     std::string uniform_name = "directional_lights[" + std::to_string(light_idx) + "]";
     obj_shader.set_uniform(uniform_name + ".ambient", get_ambient());
@@ -90,4 +91,9 @@ void scene::lights::DirectionalLight::upload_components(Shader& obj_shader, size
     obj_shader.set_uniform(uniform_name + ".color", get_color());
     obj_shader.set_uniform(uniform_name + ".direction", direction_);
     obj_shader.set_uniform(uniform_name + ".light_space_mat", ortho_mat_ * view_matrix());
+}
+
+std::shared_ptr<scene::physical_objects::ModelObject> DirectionalLight::get_model_ptr() const
+{
+    return nullptr;
 }

@@ -1,9 +1,10 @@
 #include "scene/lights/point_light.h"
 #include "spdlog/spdlog.h"
 
+using namespace scene::lights;
 using namespace scene::lights::lighting_constants;
 
-float scene::lights::PointLight::calculate_far_plane(float threshold) const
+float PointLight::calculate_far_plane(float threshold) const
 {
     // solving quadratic equation
     float a = quadratic_;
@@ -27,9 +28,9 @@ float scene::lights::PointLight::calculate_far_plane(float threshold) const
     return std::max(distance, 1.0f);
 }
 
-scene::lights::PointLight::PointLight(
+PointLight::PointLight(
     const std::string &name,
-    const std::shared_ptr<scene::physical_objects::LightModelObject> &sphere_model,
+    const std::shared_ptr<scene::physical_objects::ModelObject> &sphere_model,
     glm::vec3 position,
     glm::vec3 rgb_color,
     glm::vec3 ambient,
@@ -49,54 +50,54 @@ scene::lights::PointLight::PointLight(
     set_position(position);
 }
 
-void scene::lights::PointLight::set_color(glm::vec3 rgb_color)
+void PointLight::set_color(glm::vec3 rgb_color)
 {
     color_rgb_ = glm::clamp(rgb_color, MIN_LIGHTING_COLOR_VALUE, MAX_LIGHTING_COLOR_VALUE);
-    light_sphere_->set_color(color_rgb_);
+    light_sphere_->set_color_override(color_rgb_);
 }
 
-glm::vec3 scene::lights::PointLight::get_color() const
+glm::vec3 PointLight::get_color() const
 {
     return color_rgb_;
 }
 
-void scene::lights::PointLight::set_position(glm::vec3 position)
+void PointLight::set_position(glm::vec3 position)
 {
     position_ = position;
     light_sphere_->move(position);
 }
 
-glm::vec3 scene::lights::PointLight::get_position() const
+glm::vec3 PointLight::get_position() const
 {
     return position_;
 }
 
-void scene::lights::PointLight::set_linear(float value)
+void PointLight::set_linear(float value)
 {
     linear_ = glm::clamp(value, MIN_LIGHT_LINEAR, MAX_LIGHT_LINEAR);
 }
 
-float scene::lights::PointLight::get_linear() const
+float PointLight::get_linear() const
 {
     return linear_;
 }
 
-void scene::lights::PointLight::set_quadratic(float value)
+void PointLight::set_quadratic(float value)
 {
     quadratic_ = glm::clamp(value, MIN_LIGHT_QUADRATIC, MAX_LIGHT_QUADRATIC);
 }
 
-float scene::lights::PointLight::get_quadratic() const
+float PointLight::get_quadratic() const
 {
     return quadratic_;
 }
 
-size_t scene::lights::PointLight::get_view_count() const
+size_t PointLight::get_view_count() const
 {
     return VIEW_COUNT;
 }
 
-glm::mat4 scene::lights::PointLight::view_matrix(size_t face_idx) const
+glm::mat4 PointLight::view_matrix(size_t face_idx) const
 {
     switch (face_idx) {
         case 0: // +X
@@ -118,7 +119,7 @@ glm::mat4 scene::lights::PointLight::view_matrix(size_t face_idx) const
 
 }
 
-glm::mat4 scene::lights::PointLight::projection_matrix(float framebuffer_width, float framebuffer_height) const
+glm::mat4 PointLight::projection_matrix(float framebuffer_width, float framebuffer_height) const
 {
     assert(framebuffer_height > 0.0f);
     assert(framebuffer_width > 0.0f);
@@ -130,26 +131,21 @@ glm::mat4 scene::lights::PointLight::projection_matrix(float framebuffer_width, 
     return proj_mat_;
 }
 
-void scene::lights::PointLight::set_model_ptr(const std::shared_ptr<scene::physical_objects::LightModelObject> &value)
-{
-    light_sphere_ = value;
-}
-
-std::shared_ptr<scene::physical_objects::LightModelObject> scene::lights::PointLight::get_model_ptr() const
+std::shared_ptr<scene::physical_objects::ModelObject> PointLight::get_model_ptr() const
 {
     return light_sphere_;
 }
-std::string scene::lights::PointLight::get_name() const
+std::string PointLight::get_name() const
 {
     return name_;
 }
 
-scene::lights::LightType scene::lights::PointLight::get_type() const
+LightType PointLight::get_type() const
 {
     return type_;
 }
 
-void scene::lights::PointLight::upload_components(Shader &obj_shader, size_t light_idx) const
+void PointLight::upload_components(Shader &obj_shader, size_t light_idx) const
 {
     std::string uniform_name = "point_lights[" + std::to_string(light_idx) + "]";
     obj_shader.set_uniform(uniform_name + ".ambient", get_ambient());

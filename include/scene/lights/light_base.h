@@ -2,6 +2,8 @@
 #include "glm/glm.hpp"
 #include "scene/i_scene_object.h"
 #include "shader/shader.h"
+#include "scene/physical_objects/model_object.h"
+#include <memory>
 
 namespace scene::lights {
 
@@ -70,6 +72,8 @@ namespace scene::lights {
 
         virtual void upload_components(Shader& obj_shader, size_t light_idx) const = 0; // push light's data to shader
         virtual LightType get_type() const = 0;
+
+        virtual std::shared_ptr<scene::physical_objects::ModelObject> get_model_ptr() const = 0;
 
         virtual ~LightBase() = default;
     };

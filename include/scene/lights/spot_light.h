@@ -1,7 +1,6 @@
 #pragma once 
 #include "scene/lights/light_base.h"
-#include <string>
-#include "scene/physical_objects/light_model_object.h"
+#include "scene/physical_objects/model_object.h"
 #include "glm/glm.hpp"
 
 namespace scene::lights
@@ -11,7 +10,7 @@ namespace scene::lights
         glm::vec3 direction_;
         std::string name_;
         LightType type_;
-        std::shared_ptr<scene::physical_objects::LightModelObject> light_cone_;
+        std::shared_ptr<scene::physical_objects::ModelObject> light_cone_;
 
         glm::vec3 color_rgb_;
 
@@ -30,7 +29,7 @@ namespace scene::lights
     public:
         SpotLight(
             const std::string& name, 
-            const std::shared_ptr<scene::physical_objects::LightModelObject>& cone_model = {}, 
+            const std::shared_ptr<scene::physical_objects::ModelObject>& cone_model, 
             glm::vec3 position = glm::vec3(0.0f, 0.0f, 0.0f),  
             glm::vec3 direction = physical_objects::physical_light_object_constants::SPOT_LIGHT_MODEL_DEFAULT_FORWARD,
             glm::vec3 rgb_color = glm::vec3(1.0f, 1.0f, 1.0f),
@@ -66,8 +65,7 @@ namespace scene::lights
         glm::mat4 view_matrix(size_t face_idx = 0) const override;
         glm::mat4 projection_matrix(float framebuffer_width, float framebuffer_height) const override;
 
-        void set_model_ptr(const std::shared_ptr<scene::physical_objects::LightModelObject>& value);
-        std::shared_ptr<scene::physical_objects::LightModelObject> get_model_ptr() const;
+        std::shared_ptr<scene::physical_objects::ModelObject> get_model_ptr() const override;
     };
 
 } // namespace scene::lights

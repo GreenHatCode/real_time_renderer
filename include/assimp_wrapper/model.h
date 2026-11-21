@@ -29,7 +29,6 @@ namespace assimp_wrapper
         default:
             assert(false && "Unknown ModelType to get string name");
             return "";
-            break;
         }
     }
 
