@@ -5,6 +5,7 @@
 #include "renderer/frame_buffers/shadow_frame_buffer.h"
 #include "assimp_wrapper/model.h"
 #include "renderer/constants.h"
+#include "spdlog/spdlog.h"
 
 using namespace renderer;
 

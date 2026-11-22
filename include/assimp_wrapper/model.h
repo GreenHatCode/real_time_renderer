@@ -1,11 +1,8 @@
 #pragma once
 #include "assimp_wrapper/mesh.h"
 #include "assimp/scene.h"
-#include <filesystem>
-#include "assimp/postprocess.h"
 #include "assimp_wrapper/material.h"
-#include "assimp_wrapper/textures/textures_manager.h"
-#include <memory>
+#include "glm/glm.hpp"
 
 
 namespace assimp_wrapper
@@ -16,7 +13,7 @@ namespace assimp_wrapper
         OPAQUE_AND_TRANSPARENT // general
     };
 
-    inline const char* model_type_to_str(ModelType type) 
+    inline const char* node_type_name(ModelType type) 
     {
         switch (type)
         {
@@ -32,9 +29,17 @@ namespace assimp_wrapper
         }
     }
 
+    struct model_node_t {
+        uint32_t mesh_idx;
+        uint32_t material_idx;
+        uint32_t transform_mat_idx;
+    };
+
     struct model_t {
-        std::vector<Mesh> opaque_meshes;
-        std::vector<Mesh> transparent_meshes;
+        std::vector<Mesh> meshes;
+        std::vector<model_node_t> opaque_nodes;
+        std::vector<model_node_t> transparent_nodes;
+        std::vector<glm::mat4> transform_matrices;
         std::vector<Material> materials;
         uint32_t vertices_count;
         uint32_t faces_count;

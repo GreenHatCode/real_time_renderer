@@ -56,27 +56,23 @@ std::string ModelObject::get_name() const
     return name_;
 }
 
-void ModelObject::render(GLenum draw_mode, bool render_transparent_meshes, const std::shared_ptr<Shader> &specific_shader) const
+void ModelObject::render(GLenum draw_mode, bool render_transparent, const std::shared_ptr<Shader> &specific_shader) const
 {
     const std::shared_ptr<Shader>& sh = specific_shader == nullptr ? shader_ : specific_shader;
+    glm::mat4 base_model_mat = model_matrix();
+    const auto& nodes = render_transparent ? model_->transparent_nodes : model_->opaque_nodes;
 
-    sh->set_uniform("u_model_mat", model_matrix());
-    sh->set_uniform("u_normal_mat", normal_matrix());
     if (color_override_.has_value()) sh->set_uniform("u_light_object_color", *color_override_);
 
-    if (render_transparent_meshes) {
-        for (auto& mesh : model_->transparent_meshes) {
-            model_->materials[mesh.get_material_index()].bind(*sh);
-            mesh.render(draw_mode);
-        }
-    }
-    else {
-        for (auto& mesh : model_->opaque_meshes) {
-            model_->materials[mesh.get_material_index()].bind(*sh);
-            mesh.render(draw_mode);
-        }
-    }
+    for (auto& node : nodes) {
 
+        glm::mat4 model_mat = model_->transform_matrices[node.transform_mat_idx] * base_model_mat;
+        sh->set_uniform("u_model_mat", model_mat);
+        sh->set_uniform("u_normal_mat", normal_matrix(base_model_mat));
+
+        model_->materials[node.material_idx].bind(*sh);
+        model_->meshes[node.mesh_idx].render(draw_mode);
+    }
 }
 
 void ModelObject::render_geometry_path(GLenum draw_mode) const

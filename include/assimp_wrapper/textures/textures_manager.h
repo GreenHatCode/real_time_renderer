@@ -12,30 +12,6 @@
 
 namespace assimp_wrapper {
 
-    namespace helpers {
-        inline std::string_view texture_type_name(aiTextureType type) {
-            switch (type)
-            {
-            case aiTextureType_DIFFUSE: return "aiTextureType_DIFFUSE";
-            case aiTextureType_SPECULAR: return "aiTextureType_SPECULAR";
-            case aiTextureType_HEIGHT: return "aiTextureType_HEIGHT";
-            case aiTextureType_AMBIENT: return "aiTextureType_AMBIENT";
-            case aiTextureType_DISPLACEMENT: return "aiTextureType_DISPLACEMENT";
-            default:
-                spdlog::error("Failed to get texture type name. No such a type.");
-                assert(false);
-                return "Unknown";
-            }
-        }
-    }
-    
-    constexpr std::array kMaterialTextureTypes{
-        aiTextureType_DIFFUSE,
-        aiTextureType_SPECULAR,
-        aiTextureType_HEIGHT,
-        aiTextureType_AMBIENT
-    };
-
     class TexturesManager final {
         std::unordered_map<std::filesystem::path, std::shared_ptr<Texture2D>> textures_; // stores all textures, used in model
         std::filesystem::path model_base_dir_;

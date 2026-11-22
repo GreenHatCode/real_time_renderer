@@ -7,6 +7,7 @@
 #include "shader/shader.h"
 #include <vector>
 #include "scene/assets_storage.h"
+#include <map>  
 
 namespace scene
 {

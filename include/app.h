@@ -3,6 +3,7 @@
 #include "renderer/renderer.h"
 #include "scene/scene.h"
 #include "ui_window/ui_window.h"
+#include "spdlog/spdlog.h"
 
 class App {
 

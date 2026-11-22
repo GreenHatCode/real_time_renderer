@@ -59,8 +59,8 @@ private: // do not expose outside
     double gpu_time_to_display_;
     double cpu_time_to_display_;
 
-    size_t total_vertices_count_;
-    size_t total_faces_count_;
+    uint32_t total_vertices_count_;
+    uint32_t total_faces_count_;
 
 private: // should be accessible 
     glm::vec4 clear_color_;

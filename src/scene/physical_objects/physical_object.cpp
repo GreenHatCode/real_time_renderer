@@ -49,11 +49,6 @@ glm::mat4 scene::physical_objects::PhysicalObject::model_matrix() const
     return model;
 }
 
-glm::mat3 scene::physical_objects::PhysicalObject::normal_matrix() const
-{
-    return glm::mat3(glm::transpose(glm::inverse(glm::mat3(model_matrix()))));
-}
-
 bool scene::physical_objects::PhysicalObject::is_selected() const
 {
     return selected_;

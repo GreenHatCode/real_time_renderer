@@ -3,15 +3,9 @@
 
 using namespace assimp_wrapper;
 
-assimp_wrapper::Mesh::Mesh(
-    const std::vector<vertex> &vertices, 
-    const std::vector<uint32_t> &vertex_indices, 
-    uint32_t material_idx
-)
+assimp_wrapper::Mesh::Mesh(const std::vector<vertex> &vertices, const std::vector<uint32_t> &vertex_indices)
     : indices_count_(vertex_indices.size())
-    , material_idx_(material_idx)
 {
-
     glCreateVertexArrays(1, &vao_);
     glCreateBuffers(1, &vbo_);
     glCreateBuffers(1, &ebo_);
@@ -46,7 +40,7 @@ assimp_wrapper::Mesh::Mesh(
 }
 
 assimp_wrapper::Mesh::Mesh(Mesh &&rhs) noexcept
-    : vao_(rhs.vao_), vbo_(rhs.vbo_), ebo_(rhs.ebo_), material_idx_(rhs.material_idx_), indices_count_(rhs.indices_count_)
+    : vao_(rhs.vao_), vbo_(rhs.vbo_), ebo_(rhs.ebo_), indices_count_(rhs.indices_count_)
 {
     rhs.vao_ = 0;
     rhs.vbo_ = 0;
@@ -64,7 +58,6 @@ assimp_wrapper::Mesh &assimp_wrapper::Mesh::operator=(Mesh &&rhs) noexcept
     vao_ = rhs.vao_;
     vbo_ = rhs.vbo_;
     ebo_ = rhs.ebo_;
-    material_idx_ = rhs.material_idx_;
     indices_count_ = rhs.indices_count_;
 
     rhs.vao_ = 0;
@@ -74,10 +67,6 @@ assimp_wrapper::Mesh &assimp_wrapper::Mesh::operator=(Mesh &&rhs) noexcept
     return *this;
 }
 
-uint32_t assimp_wrapper::Mesh::get_material_index() const
-{
-    return material_idx_;
-}
 void assimp_wrapper::Mesh::render(GLenum mode) const
 {
     glBindVertexArray(vao_);

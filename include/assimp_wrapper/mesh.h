@@ -27,13 +27,10 @@ namespace assimp_wrapper {
         GLuint vao_;
         GLuint vbo_;
         GLuint ebo_;
-        GLuint material_idx_;
         size_t indices_count_;
 
     public:
-        Mesh(const std::vector<vertex>& vertices, 
-            const std::vector<uint32_t>& vertex_indices, 
-            uint32_t material_idx);
+        Mesh(const std::vector<vertex>& vertices, const std::vector<uint32_t>& vertex_indices);
         Mesh(const Mesh& rhs) = delete;
         Mesh(Mesh&& rhs) noexcept;
         Mesh& operator=(const Mesh& rhs) = delete;

@@ -5,6 +5,7 @@
 #include "renderer/renderer.h"
 #include "assimp_wrapper/model_loader.h"
 #include "renderer/constants.h"
+#include "spdlog/spdlog.h"
 
 UIWindow::UIWindow(const std::shared_ptr<scene::Scene> &scene, const std::shared_ptr<scene::AssetsStorage>& assets_storage)
     : scene_(scene)

@@ -24,7 +24,9 @@ namespace scene::physical_objects
         glm::vec3 get_scaling_vector() const;
 
         glm::mat4 model_matrix() const;
-        glm::mat3 normal_matrix() const;
+        inline static glm::mat3 normal_matrix(glm::mat4 model_matrix) {
+            return glm::mat3(glm::transpose(glm::inverse(glm::mat3(model_matrix))));
+        }
 
         bool is_selected() const;
         void set_selected(bool selected);

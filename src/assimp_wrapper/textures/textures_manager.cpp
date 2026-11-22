@@ -1,6 +1,8 @@
 #include "assimp_wrapper/textures/textures_manager.h"
-#include <assimp/scene.h>
-#include <stb_image.h>
+#include "assimp/scene.h"
+#include "stb_image.h"
+#include "assimp/material.h"
+
 
 using namespace assimp_wrapper;
 
@@ -14,9 +16,12 @@ std::shared_ptr<Texture2D> assimp_wrapper::TexturesManager::load_material_textur
     aiString file;
     material->GetTexture(type, 0, &file);
 
+    aiColor3D dif(1.0f);
+    bool success = AI_SUCCESS == material->Get(AI_MATKEY_COLOR_EMISSIVE, dif);
+
     if (file.Empty()) {
         spdlog::debug("For material {} there is no texture with type={}. Using fallback texture.", 
-            material->GetName().C_Str(), helpers::texture_type_name(type).data());
+            material->GetName().C_Str(), aiTextureTypeToString(type));
         
         switch (type)
         {
@@ -39,7 +44,7 @@ std::shared_ptr<Texture2D> assimp_wrapper::TexturesManager::load_material_textur
             return std::make_shared<Texture2D>(Texture2D::create_solid_color(aiTextureType_DISPLACEMENT, 0, 0, 0, 255, true));
             
         default:
-            spdlog::error("Absent fallback texture for passed type={}", helpers::texture_type_name(type).data());
+            spdlog::error("Absent fallback texture for passed type={}", aiTextureTypeToString(type));
             assert(false && "Unhandled texture type fallback");
             return nullptr; 
         }
@@ -63,7 +68,7 @@ std::shared_ptr<Texture2D> assimp_wrapper::TexturesManager::load_embedded_textur
 
     if (texture_it != textures_.end()) { // texture is already loaded, get ptr to it
         spdlog::info("Used previously loaded texture: id={}, type={}", 
-            texture_it->second->id(), helpers::texture_type_name(texture_it->second->type()));
+            texture_it->second->id(), aiTextureTypeToString(texture_it->second->type()));
         return texture_it->second;
 
     } else { // new texture, load it to memory
@@ -126,7 +131,7 @@ std::shared_ptr<Texture2D> assimp_wrapper::TexturesManager::load_file_texture(co
     auto texture_it = textures_.find(file);
     if (texture_it != textures_.end()) { // texture is already loaded, get ptr to it
         spdlog::info("Used previously loaded file texture: id={}, type={}", 
-            texture_it->second->id(), helpers::texture_type_name(texture_it->second->type()).data());
+            texture_it->second->id(), aiTextureTypeToString(texture_it->second->type()));
         return texture_it->second;
     
     } else { // new texture, load it to memory
@@ -174,7 +179,7 @@ std::shared_ptr<Texture2D> assimp_wrapper::TexturesManager::load_file_texture(co
         stbi_image_free(data);
 
         textures_.emplace(file, loaded_texture_ptr);
-        spdlog::info("Loaded texture from file: type={}, texture_file_path={}", helpers::texture_type_name(type).data(), file.c_str());
+        spdlog::info("Loaded texture from file: type={}, texture_file_path={}", aiTextureTypeToString(type), file.c_str());
         
         return loaded_texture_ptr;
     }

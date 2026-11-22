@@ -44,7 +44,7 @@ namespace scene::physical_objects
         std::shared_ptr<Shader> get_shader() const override;
         std::shared_ptr<Shader> get_geometry_path_shader() const override;
         std::string get_name() const override;
-        void render(GLenum draw_mode, bool render_transparent_meshes, const std::shared_ptr<Shader>& specific_shader = nullptr) const override;
+        void render(GLenum draw_mode, bool render_transparent, const std::shared_ptr<Shader>& specific_shader = nullptr) const override;
         void render_geometry_path(GLenum draw_mode) const override;
         assimp_wrapper::ModelType model_type() const override;
 
