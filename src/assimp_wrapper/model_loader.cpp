@@ -3,6 +3,7 @@
 #include "spdlog/spdlog.h"
 #include <stack>
 #include "assimp_wrapper/textures/textures_manager.h"
+#include "assimp/GltfMaterial.h"
 
 using namespace assimp_wrapper;
 
@@ -122,29 +123,87 @@ void ModelLoader::load_materials(const std::filesystem::path &path, const aiScen
 
     for (size_t i = 0; i < scene->mNumMaterials; ++i) {
         aiMaterial *material_ptr = scene->mMaterials[i];
+        Material::pbr_material_properties material_properties;
 
-        aiColor4D color{1.0f};
-        material_ptr->Get(AI_MATKEY_COLOR_DIFFUSE, color);
-
-        float opacity = 1.0f;
-        if (material_ptr->Get(AI_MATKEY_OPACITY, opacity) != AI_SUCCESS) {
-            opacity = color.a; 
-        } else {
-            color.a = opacity;
+        aiColor4D base_color{1.0f};
+        if (material_ptr->Get(AI_MATKEY_COLOR_DIFFUSE, base_color) != AI_SUCCESS) {
+            material_ptr->Get(AI_MATKEY_COLOR_DIFFUSE, base_color);
         }
 
+        float opacity = 1.0f;
+        if (material_ptr->Get(AI_MATKEY_OPACITY, opacity) == AI_SUCCESS) {
+            base_color.a = opacity;
+        }
+
+        aiString alpha_mode;
+        if (material_ptr->Get(AI_MATKEY_GLTF_ALPHAMODE, alpha_mode) == AI_SUCCESS) {
+            std::string mode = alpha_mode.C_Str();
+            if (mode == "OPAQUE") {
+                base_color.a = 1.0f;
+            } else if (mode == "MASK") {
+                base_color.a = 1.0f; // rendered in opaque pass with discard
+                material_properties.alpha_mask = true;
+                material_ptr->Get(AI_MATKEY_GLTF_ALPHACUTOFF, material_properties.alpha_cutoff);
+            }
+            else if (mode == "BLEND" && base_color.a >= 1.0f) {
+                base_color.a = 0.99f;
+            }
+        }
+        material_properties.base_color = glm::vec4(base_color.r, base_color.g, base_color.b, base_color.a);
+
+
+
+        
+        auto albedo = manager.load_material_texture(
+            material_ptr, {aiTextureType_BASE_COLOR, aiTextureType_DIFFUSE}, false);
+        auto normal = manager.load_material_texture(
+            material_ptr, {aiTextureType_NORMALS, aiTextureType_HEIGHT}, false);
+        auto metallic = manager.load_material_texture(material_ptr, {aiTextureType_METALNESS}, false);
+        auto roughness = manager.load_material_texture(material_ptr, {aiTextureType_DIFFUSE_ROUGHNESS}, false);
+        auto ao = manager.load_material_texture(
+            material_ptr, {aiTextureType_LIGHTMAP, aiTextureType_AMBIENT_OCCLUSION, aiTextureType_AMBIENT}, false);
+        auto emissive = manager.load_material_texture(
+            material_ptr, {aiTextureType_EMISSIVE, aiTextureType_EMISSION_COLOR}, true);
+       
+        auto height = manager.load_material_texture(material_ptr, {aiTextureType_HEIGHT}, false);
+        height_map_flag_ |= !height->is_fallback_used();
+        
+        if (material_ptr->Get(AI_MATKEY_METALLIC_FACTOR, material_properties.metallic_factor) != AI_SUCCESS) {
+            material_properties.metallic_factor = metallic->is_fallback_used() ? 0.0f : 1.0f; // fallback for obj files
+        }
+
+        if (material_ptr->Get(AI_MATKEY_ROUGHNESS_FACTOR, material_properties.roughness_factor) != AI_SUCCESS) {
+            float shininess = 0.0f;
+            if (material_ptr->Get(AI_MATKEY_SHININESS, shininess) == AI_SUCCESS && shininess > 0.0f) {
+                material_properties.roughness_factor = glm::clamp(std::sqrt(2.0f / (shininess + 2.0f)), 0.05f, 1.0f);
+            } else {
+                material_properties.roughness_factor = roughness->is_fallback_used() ? 0.7f : 1.0f;
+            }
+        }
+
+        aiColor3D emissive_col{0.0f};
+        if (material_ptr->Get(AI_MATKEY_COLOR_EMISSIVE, emissive_col) == AI_SUCCESS) {
+            material_properties.emissive_color = glm::vec3(emissive_col.r, emissive_col.g, emissive_col.b);
+        }
+        // if an emissive texture exists but factor was 0, default factor to 1
+        if (!emissive->is_fallback_used() && material_properties.emissive_color == glm::vec3(0.0f)) {
+            material_properties.emissive_color = glm::vec3(1.0f);
+        }
+
+        int two_sided = 0;
+        if (material_ptr->Get(AI_MATKEY_TWOSIDED, two_sided) == AI_SUCCESS) {
+            material_properties.double_sided = (two_sided != 0);
+        }
+        
+        
+        materials_.emplace_back(
+            material_properties, albedo, normal, metallic, roughness, ao, emissive, height);
+   
         aiString mat_name;
         material_ptr->Get(AI_MATKEY_NAME, mat_name);
-        spdlog::info("Loaded Material: {} | Opacity: {}", mat_name.C_Str(), color.a);
-        
-        std::shared_ptr<Texture2D> ambient = manager.load_material_texture(material_ptr, aiTextureType::aiTextureType_AMBIENT);
-        std::shared_ptr<Texture2D> diffuse = manager.load_material_texture(material_ptr, aiTextureType::aiTextureType_DIFFUSE);
-        std::shared_ptr<Texture2D> specular = manager.load_material_texture(material_ptr, aiTextureType::aiTextureType_SPECULAR);
-        std::shared_ptr<Texture2D> height = manager.load_material_texture(material_ptr, aiTextureType::aiTextureType_HEIGHT);
-        
-        height_map_flag_ |= !height->is_fallback_used();
-
-        materials_.emplace_back(glm::vec4(color.r, color.g, color.b, color.a), ambient, diffuse, specular, height);
+        std::stringstream ss;
+        ss << base_color.r << " " << base_color.g << " " << base_color.b << " " << base_color.a;
+        spdlog::info("Loaded Material: {} | Base color RGBA: ({})", mat_name.C_Str(), ss.str());
     }
 }
 

@@ -258,8 +258,8 @@ void App::load_sources_debug()
     // imgui_window_->load_model("assimp", "televisor", "resources/televisor/televisor.obj", aiProcess_FlipUVs); 
     // imgui_window_->load_model("assimp", "spider", "resources/assimp-mdb/model-db/Obj/Spider/spider.obj", 0);
     // imgui_window_->load_model("blending", "window", "resources/transparent_window/tinker.obj", 0);
-    // imgui_window_->load_model("simple", "bread", "resources/bread_normal_mapping/3DBread010_SQ-1K-JPG.obj", 0, glm::vec3(100.0f));
-    imgui_window_->load_model("simple", "bunny", "resources/stanford-bunny.obj", aiProcess_FlipUVs, glm::vec3(50.0f));
+    imgui_window_->load_model("simple", "bread", "resources/bread_normal_mapping/3DBread010_SQ-1K-JPG.obj", 0, glm::vec3(100.0f));
+    // imgui_window_->load_model("simple", "bunny", "resources/stanford-bunny.obj", aiProcess_FlipUVs, glm::vec3(50.0f));
 
 #if 1
     // imgui_window_->load_model("simple", "zero_two", "resources/zero_two_2_anime_girl_wifu/scene.gltf", aiProcess_FlipUVs, glm::vec3(100.0f));
@@ -269,7 +269,7 @@ void App::load_sources_debug()
 
 #endif
     // imgui_window_->load_model("lighting", "multi_cube", "resources/multi_cube/tinker.obj", 0);
-    // imgui_window_->load_model("simple", "robots", "resources/terrarium_bots_nerdscribbles/scene.gltf", aiProcess_FlipUVs);
+    imgui_window_->load_model("simple", "robots", "resources/terrarium_bots_nerdscribbles/scene.gltf", aiProcess_FlipUVs);
 
 #if 1
     imgui_window_->add_light("s1", scene::lights::LightType::SPOT_LIGHT);

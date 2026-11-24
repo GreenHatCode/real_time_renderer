@@ -23,12 +23,13 @@ namespace renderer {
         inline constexpr int32_t SPOT_LIGHTS_SHADOW_MAP_TEXTURE_UNIT = 1;
         inline constexpr int32_t POINT_LIGHTS_SHADOW_MAP_TEXTURE_UNIT = 2;
 
-        // 2 units reserved for PBR
-
-        inline constexpr int32_t AMBIENT_TEXTURE_TEXTURE_UNIT = 5;
-        inline constexpr int32_t DIFFUSE_TEXTURE_TEXTURE_UNIT = 6;
-        inline constexpr int32_t SPECULAR_TEXTURE_TEXTURE_UNIT = 7;
-        inline constexpr int32_t HEIGHT_TEXTURE_TEXTURE_UNIT = 8;
+        inline constexpr int32_t ALBEDO_TEXTURE_TEXTURE_UNIT = 5;
+        inline constexpr int32_t NORMAL_TEXTURE_TEXTURE_UNIT = 6;
+        inline constexpr int32_t METALLIC_TEXTURE_TEXTURE_UNIT = 7;
+        inline constexpr int32_t ROUGHNESS_TEXTURE_TEXTURE_UNIT = 8;
+        inline constexpr int32_t AO_TEXTURE_TEXTURE_UNIT = 9;
+        inline constexpr int32_t EMISSIVE_TEXTURE_TEXTURE_UNIT = 10;
+        inline constexpr int32_t HEIGHT_TEXTURE_TEXTURE_UNIT = 11;
 
         // deferred render with ssao
         inline constexpr int32_t NOISE_TEXTURE_TEXTURE_UNIT = 5;
