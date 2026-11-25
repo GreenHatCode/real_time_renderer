@@ -10,19 +10,14 @@
 using namespace renderer;
 
 Renderer::Renderer(std::shared_ptr<const scene::Scene> scene)
-    : scene_(scene)
-    , clear_color_rgba_(0.0)
+    : config_()
+    , scene_(scene)
     , curr_shader_ptr_(nullptr)
-    , view_mat_(1.0)
-    , projection_mat_(1.0)
-    , camera_position_(1.0) 
     , ssao_processor_()
     , post_processor_()
-    , post_processing_type_(post_processing::PostProcessingTypes::NO_POST_PROCESSING)   
     , geometry_processor_()
-    , geometry_processing_type_(GeometryProcessingTypes::NO_GEOMETRY_PROCESSING)
     , g_buffer_(1, 1)
-    , internal_objects_id_mask_(0)
+    , ubo_manager()
     , framebuffer_width_(0)
     , framebuffer_height_(0)
 {
@@ -54,64 +49,54 @@ Renderer::Renderer(std::shared_ptr<const scene::Scene> scene)
     glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
     glStencilMask(0x00);
 
-    glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
 }
 
-void Renderer::set_general_shader_uniforms(const std::shared_ptr<Shader> &shader_ptr)
+void Renderer::bind_global_textures()
 {
-    shader_ptr->set_uniform("u_view_mat", view_mat_);
-    shader_ptr->set_uniform("u_projection_mat", projection_mat_);
-    shader_ptr->set_uniform("u_camera_pos", camera_position_);
+    glBindTextureUnit(bind_texture_units::DIRECTIONAL_LIGHTS_SHADOW_MAP_TEXTURE_UNIT, 
+        shadow_frame_buffers_.at(scene::lights::LightType::DIRECTIONAL_LIGHT)->get_depth_map());
+    glBindTextureUnit(bind_texture_units::SPOT_LIGHTS_SHADOW_MAP_TEXTURE_UNIT, 
+        shadow_frame_buffers_.at(scene::lights::LightType::SPOT_LIGHT)->get_depth_map());
+    glBindTextureUnit(bind_texture_units::POINT_LIGHTS_SHADOW_MAP_TEXTURE_UNIT, 
+        shadow_frame_buffers_.at(scene::lights::LightType::POINT_LIGHT)->get_depth_map());
 
-
-    shader_ptr->set_uniform("u_directional_lights_shadow_map_array", bind_texture_units::DIRECTIONAL_LIGHTS_SHADOW_MAP_TEXTURE_UNIT);
-    glBindTextureUnit(bind_texture_units::DIRECTIONAL_LIGHTS_SHADOW_MAP_TEXTURE_UNIT, shadow_frame_buffers_.at(scene::lights::LightType::DIRECTIONAL_LIGHT)->get_depth_map());
-    shader_ptr->set_uniform("u_spot_lights_shadow_map_array", bind_texture_units::SPOT_LIGHTS_SHADOW_MAP_TEXTURE_UNIT);
-    glBindTextureUnit(bind_texture_units::SPOT_LIGHTS_SHADOW_MAP_TEXTURE_UNIT, shadow_frame_buffers_.at(scene::lights::LightType::SPOT_LIGHT)->get_depth_map());
-    shader_ptr->set_uniform("u_point_lights_shadow_map_array", bind_texture_units::POINT_LIGHTS_SHADOW_MAP_TEXTURE_UNIT);
-    glBindTextureUnit(bind_texture_units::POINT_LIGHTS_SHADOW_MAP_TEXTURE_UNIT, shadow_frame_buffers_.at(scene::lights::LightType::POINT_LIGHT)->get_depth_map());
-
-
-    shader_ptr->set_uniform("frag_coords_texture", bind_texture_units::FRAG_COORDS_TEXTURE_UNIT);
     glBindTextureUnit(bind_texture_units::FRAG_COORDS_TEXTURE_UNIT, g_buffer_.get_position_buffer_texture());
-    shader_ptr->set_uniform("frag_normal_texture", bind_texture_units::FRAG_NORMAL_TEXTURE_UNIT);
     glBindTextureUnit(bind_texture_units::FRAG_NORMAL_TEXTURE_UNIT, g_buffer_.get_normal_buffer_texture());
-    shader_ptr->set_uniform("frag_color_texture", bind_texture_units::FRAG_COLOR_TEXTURE_UNIT);
     glBindTextureUnit(bind_texture_units::FRAG_COLOR_TEXTURE_UNIT, g_buffer_.get_albedospec_buffer_texture());
-    shader_ptr->set_uniform("ambient_occlusion_texture", bind_texture_units::AMBIENT_OCCLUSION_TEXTURE_UNIT);
+    glBindTextureUnit(bind_texture_units::DEPTH_BUFFER_TEXTURE_UNIT, g_buffer_.get_depth_map_texture());
     glBindTextureUnit(bind_texture_units::AMBIENT_OCCLUSION_TEXTURE_UNIT, ssao_processor_.get_ssao_oclusion_texture());
 }
 
-void Renderer::set_lighting_shader_uniforms(const std::shared_ptr<Shader> &shader_ptr)
+void renderer::Renderer::upload_per_frame_ubos()
 {
-    uint32_t directional_light_idx = 0;
-    uint32_t point_light_idx = 0;
-    uint32_t spot_light_idx = 0;
+    ShadersUBOManager::FrameUBOData frame_data;
+    frame_data.camera_pos = glm::vec4(config_.camera_position.x, config_.camera_position.y, config_.camera_position.z, 1.0f);
+    frame_data.projection_mat = config_.projection_mat;
+    frame_data.view_mat = config_.view_mat;
 
+    ShadersUBOManager::LightsUBOData lights_data;
+    ShadersUBOManager::LightsUBOWriter writer{.data = lights_data};
     for (auto&& light: scene_lights_buffer_) {
-        switch (light->get_type())
-        {
-        case scene::lights::LightType::DIRECTIONAL_LIGHT:
-            light->upload_components(*shader_ptr, directional_light_idx++);
-            break;
-        case scene::lights::LightType::POINT_LIGHT:
-            light->upload_components(*shader_ptr, point_light_idx++);
-            break;
-        case scene::lights::LightType::SPOT_LIGHT:
-            light->upload_components(*shader_ptr, spot_light_idx++);
-            break;
-        default:
-            spdlog::error("Unknown light type, type");
-            assert(false);
-            break;
-        }   
+        light->write_ubo_data(writer);   
+    }
+    lights_data.light_counts = glm::ivec4(writer.dir_count, writer.point_count, writer.spot_count, 0);
+
+    ubo_manager.upload_frame_ubo_data(frame_data);
+    ubo_manager.upload_lights_ubo_data(lights_data);
+}
+
+void renderer::Renderer::use_shader(const std::shared_ptr<Shader> &shader_ptr)
+{
+    if (shader_ptr == nullptr) {
+        curr_shader_ptr_ = nullptr;
+        return;
     }
 
-    shader_ptr->set_uniform("u_directional_lights_count", directional_light_idx);
-    shader_ptr->set_uniform("u_point_lights_count", point_light_idx);
-    shader_ptr->set_uniform("u_spot_lights_count", spot_light_idx);
+    if (shader_ptr.get() != curr_shader_ptr_) {
+        curr_shader_ptr_ = shader_ptr.get();
+        shader_ptr->use();
+    }
 }
 
 void renderer::Renderer::build_rendering_queues()
@@ -122,8 +107,8 @@ void renderer::Renderer::build_rendering_queues()
 
     // special objects
     for (const auto &obj : scene_->get_internal_objects()) {
-        if (internal_objects_id_mask_ & obj.id) {
-            obj.ptr->move(glm::vec3(camera_position_.x, obj.ptr->get_move_vector().y, camera_position_.z));
+        if (config_.internal_objects_id_mask & obj.id) {
+            obj.ptr->move(glm::vec3(config_.camera_position.x, obj.ptr->get_move_vector().y, config_.camera_position.z));
             
             if (obj.id == renderer::defaults::XZ_FACE_SOLID_ID) // opaque plane where shadows can be rendered
                 opaque_objects_render_queue_.emplace_back(RenderQueueObject{.obj_ptr=obj.ptr, .distance_to_viewer=0.0f, .draw_mode=obj.draw_mode});
@@ -154,13 +139,13 @@ void renderer::Renderer::build_rendering_queues()
             break;
         case assimp_wrapper::ModelType::TRANSPARENT:
         {
-            float distance = glm::length2(camera_position_ - obj->get_move_vector());
+            float distance = glm::length2(config_.camera_position - obj->get_move_vector());
             transparent_objects_render_queue_.emplace_back(RenderQueueObject{.obj_ptr=obj, .distance_to_viewer=distance, .draw_mode=assimp_wrapper::DEFAULT_DRAW_MODE});
         }
             break;
         case assimp_wrapper::ModelType::OPAQUE_AND_TRANSPARENT:
         {
-            float distance = glm::length2(camera_position_ - obj->get_move_vector());
+            float distance = glm::length2(config_.camera_position - obj->get_move_vector());
             transparent_objects_render_queue_.emplace_back(RenderQueueObject{.obj_ptr=obj, .distance_to_viewer=distance, .draw_mode=assimp_wrapper::DEFAULT_DRAW_MODE});
             opaque_objects_render_queue_.emplace_back(RenderQueueObject{.obj_ptr=obj, .distance_to_viewer=0.0f, .draw_mode=assimp_wrapper::DEFAULT_DRAW_MODE});
         }
@@ -217,8 +202,7 @@ void renderer::Renderer::do_shadow_map_render()
             shader->set_uniform("u_light_space_mat", light->projection_matrix(fb->get_width(), fb->get_height()) * light->view_matrix(face));
 
             if (type == scene::lights::LightType::POINT_LIGHT) {
-                light->upload_components(*shader, 0); // upload additional components
-
+                shader->set_uniform("point_idx", point_light_idx-1);
             }
 
             render_shadow_depth_buffer(shader);
@@ -229,7 +213,7 @@ void renderer::Renderer::do_shadow_map_render()
     }
 
     glViewport(0, 0, framebuffer_width_, framebuffer_height_);
-    if (curr_shader_ptr_ != nullptr) curr_shader_ptr_->use(); // restore last used shader
+    use_shader(nullptr);
 }
 
 void renderer::Renderer::do_geometry_path_render()
@@ -238,26 +222,24 @@ void renderer::Renderer::do_geometry_path_render()
     g_buffer_.rescale(framebuffer_width_, framebuffer_height_);
     g_buffer_.bind();
 
-    glClearColor(clear_color_rgba_.r, clear_color_rgba_.g, clear_color_rgba_.b, clear_color_rgba_.a);
+    glClearColor(config_.clear_color_rgba.r, config_.clear_color_rgba.g, config_.clear_color_rgba.b, config_.clear_color_rgba.a);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    glDisable(GL_BLEND);
     render_opaque_scene_objects();
-    glEnable(GL_BLEND);
 
     g_buffer_.unbind();
-    if (curr_shader_ptr_ != nullptr) curr_shader_ptr_->use(); // restore last used shader
+    use_shader(nullptr);
 }
 
 void renderer::Renderer::do_ssao_path_render()
 {
-    ssao_processor_.do_ssao_render(g_buffer_, view_mat_, projection_mat_);
-    if (curr_shader_ptr_ != nullptr) curr_shader_ptr_->use(); // restore last used shader
+    ssao_processor_.do_ssao_render(g_buffer_, config_.view_mat, config_.projection_mat);
+    use_shader(nullptr);
 }
 
 void renderer::Renderer::do_color_path_render()
 {
-    glClearColor(clear_color_rgba_.r, clear_color_rgba_.g, clear_color_rgba_.b, clear_color_rgba_.a);
+    glClearColor(config_.clear_color_rgba.r, config_.clear_color_rgba.g, config_.clear_color_rgba.b, config_.clear_color_rgba.a);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 
     use_shader(scene_->get_internal_shader(scene::InternalShadersIDS::COLOR_PATH_SHADER));
@@ -290,29 +272,15 @@ void renderer::Renderer::do_forward_path_render()
     render_transparent_scene_objects();
 }
 
-void renderer::Renderer::use_shader(const std::shared_ptr<Shader> &shader_ptr)
-{
-    if (shader_ptr == nullptr) throw std::runtime_error("Attempt to use shader by nullptr pointer");
-
-    if (shader_ptr.get() != curr_shader_ptr_) 
-    {
-        curr_shader_ptr_ = shader_ptr.get();
-        shader_ptr->use();
-    }
-
-    set_general_shader_uniforms(shader_ptr);
-    set_lighting_shader_uniforms(shader_ptr);
-}
-
 void Renderer::render_opaque_scene_objects()
 {
-    if (geometry_processing_type_ == GeometryProcessingTypes::NO_GEOMETRY_PROCESSING) {
+    if (config_.geometry_processing_type == post_processing::GeometryProcessingTypes::NO_GEOMETRY_PROCESSING) {
         for (const auto& obj: opaque_objects_render_queue_) {
             use_shader(obj.obj_ptr->get_geometry_path_shader());
             obj.obj_ptr->render_geometry_path(obj.draw_mode); 
         }
-    } else if (geometry_processing_type_ == GeometryProcessingTypes::NORMALS_VISUALIZATIONS) {
-        auto processing_shader = geometry_processor_.get_geometry_shader(geometry_processing_type_);
+    } else if (config_.geometry_processing_type == post_processing::GeometryProcessingTypes::NORMALS_VISUALIZATIONS) {
+        auto processing_shader = geometry_processor_.get_geometry_shader(config_.geometry_processing_type);
         for (const auto& obj: opaque_objects_render_queue_) {
             use_shader(obj.obj_ptr->get_geometry_path_shader());
             obj.obj_ptr->render_geometry_path(obj.draw_mode); 
@@ -320,7 +288,7 @@ void Renderer::render_opaque_scene_objects()
             obj.obj_ptr->render(obj.draw_mode, false, processing_shader); 
         }
     } else {
-        auto processing_shader = geometry_processor_.get_geometry_shader(geometry_processing_type_);
+        auto processing_shader = geometry_processor_.get_geometry_shader(config_.geometry_processing_type);
         use_shader(processing_shader);
         for (const auto& obj: opaque_objects_render_queue_) {
             obj.obj_ptr->render(obj.draw_mode, false, processing_shader);
@@ -333,15 +301,15 @@ void renderer::Renderer::render_transparent_scene_objects()
     // render all opaque meshes first, then transparent
     // the model can contain only transparent meshes,
     // but can contain a mix of opaque and transparent
-    if (geometry_processing_type_ == GeometryProcessingTypes::NO_GEOMETRY_PROCESSING) {
+    if (config_.geometry_processing_type == post_processing::GeometryProcessingTypes::NO_GEOMETRY_PROCESSING) {
         for (const auto& obj: transparent_objects_render_queue_) {
             use_shader(obj.obj_ptr->get_shader());
             glDepthMask(GL_FALSE);
             obj.obj_ptr->render(obj.draw_mode, true); 
             glDepthMask(GL_TRUE);
         }
-    } else if (geometry_processing_type_ == GeometryProcessingTypes::NORMALS_VISUALIZATIONS) {
-        auto processing_shader = geometry_processor_.get_geometry_shader(geometry_processing_type_);
+    } else if (config_.geometry_processing_type == post_processing::GeometryProcessingTypes::NORMALS_VISUALIZATIONS) {
+        auto processing_shader = geometry_processor_.get_geometry_shader(config_.geometry_processing_type);
         for (const auto& obj: transparent_objects_render_queue_) {
             glDepthMask(GL_FALSE);
             use_shader(obj.obj_ptr->get_shader());
@@ -352,7 +320,7 @@ void renderer::Renderer::render_transparent_scene_objects()
         }
 
     } else {
-        auto processing_shader = geometry_processor_.get_geometry_shader(geometry_processing_type_);
+        auto processing_shader = geometry_processor_.get_geometry_shader(config_.geometry_processing_type);
         use_shader(processing_shader);
         for (const auto& obj: transparent_objects_render_queue_) {
             glDepthMask(GL_FALSE);
@@ -450,6 +418,8 @@ void Renderer::render_scene(GLsizei framebuffer_width, GLsizei framebuffer_heigh
 
     build_rendering_queues();
 
+    upload_per_frame_ubos();
+    bind_global_textures();
 
     // render
     do_shadow_map_render();
@@ -457,16 +427,19 @@ void Renderer::render_scene(GLsizei framebuffer_width, GLsizei framebuffer_heigh
     do_ssao_path_render();
 
 
-    if (post_processing_type_ != post_processing::PostProcessingTypes::NO_POST_PROCESSING) {
+    if (config_.post_processing_type != post_processing::PostProcessingTypes::NO_POST_PROCESSING) {
+        post_processor_.set_gamma(config_.gamma);
         post_processor_.enable_off_sceen_rendering(framebuffer_width_, framebuffer_height_);
     }
 
+    // glEnable(GL_BLEND);
     do_color_path_render();
     do_forward_path_render(); // transparent objects and light physical objects
+    // glDisable(GL_BLEND);
 
-    if (post_processing_type_ != post_processing::PostProcessingTypes::NO_POST_PROCESSING) {
-        post_processor_.do_post_process(post_processing_type_);
-        curr_shader_ptr_->use(); // restore renderer's shader
+    if (config_.post_processing_type != post_processing::PostProcessingTypes::NO_POST_PROCESSING) {
+        post_processor_.do_post_process(config_.post_processing_type);
+        use_shader(nullptr);
     }
 
     profiler_.end_gpu_profiling_query();
@@ -483,42 +456,7 @@ double Renderer::get_cpu_time() const
     return profiler_.cpu_elapsed_time();
 }
 
-void renderer::Renderer::set_clear_color(const glm::vec4 &clear_color_rgba)
+void renderer::Renderer::set_configs(RendererConfig config)
 {
-    clear_color_rgba_ = clear_color_rgba;
-}
-
-void renderer::Renderer::set_view_mat(const glm::mat4 &view_mat)
-{
-    view_mat_ = view_mat;
-}
-
-void renderer::Renderer::set_projection_mat(const glm::mat4 &projection_mat)
-{
-    projection_mat_ = projection_mat;
-}
-
-void renderer::Renderer::set_camera_position(const glm::vec3 &camera_position)
-{
-    camera_position_ = camera_position;
-}
-
-void renderer::Renderer::set_internal_objects_id_mask(uint8_t internal_objects_id_mask)
-{
-    internal_objects_id_mask_ = internal_objects_id_mask;
-}
-
-void renderer::Renderer::set_post_processing(post_processing::PostProcessingTypes type)
-{
-    post_processing_type_ = type;
-}
-
-void renderer::Renderer::set_geometry_post_processing(GeometryProcessingTypes type)
-{
-    geometry_processing_type_ = type;
-}
-
-void renderer::Renderer::set_gamma(float value)
-{
-    post_processor_.set_gamma(value);
+    config_ = config;
 }

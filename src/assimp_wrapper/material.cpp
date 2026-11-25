@@ -39,6 +39,7 @@ void Material::bind(Shader& shader) const {
 
     shader.set_uniform("u_base_color", properties_.base_color);
 
+    // TODO:add material struct to shaders
     shader.set_uniform("texture_albedo", bind_texture_units::ALBEDO_TEXTURE_TEXTURE_UNIT);
     shader.set_uniform("texture_normal", bind_texture_units::NORMAL_TEXTURE_TEXTURE_UNIT);
     shader.set_uniform("texture_metallic", bind_texture_units::METALLIC_TEXTURE_TEXTURE_UNIT);
@@ -57,7 +58,7 @@ void Material::bind(Shader& shader) const {
 
 
     if (albedo_texture_) glBindTextureUnit(bind_texture_units::ALBEDO_TEXTURE_TEXTURE_UNIT, albedo_texture_->id());
-    if (normal_texture_) glBindTextureUnit(bind_texture_units::NOISE_TEXTURE_TEXTURE_UNIT, normal_texture_->id());
+    if (normal_texture_) glBindTextureUnit(bind_texture_units::NORMAL_TEXTURE_TEXTURE_UNIT, normal_texture_->id());
     if (metallic_texture_) glBindTextureUnit(bind_texture_units::METALLIC_TEXTURE_TEXTURE_UNIT, metallic_texture_->id());
     if (roughness_texture_) glBindTextureUnit(bind_texture_units::ROUGHNESS_TEXTURE_TEXTURE_UNIT, roughness_texture_->id());
     if (ao_texture_) glBindTextureUnit(bind_texture_units::AO_TEXTURE_TEXTURE_UNIT, ao_texture_->id());

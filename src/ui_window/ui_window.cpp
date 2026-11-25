@@ -20,7 +20,7 @@ UIWindow::UIWindow(const std::shared_ptr<scene::Scene> &scene, const std::shared
     , clear_color_(0.2f, 0.1f, 0.1f, 1.0f)
     , delta_time_(0.0)
     , selected_post_processing_type_(static_cast<int32_t>(renderer::post_processing::PostProcessingTypes::NO_POST_PROCESSING))
-    , selected_geometry_processing_type_(static_cast<int32_t>(renderer::GeometryProcessingTypes::NO_GEOMETRY_PROCESSING))
+    , selected_geometry_processing_type_(static_cast<int32_t>(renderer::post_processing::GeometryProcessingTypes::NO_GEOMETRY_PROCESSING))
     , render_axes_(false)
     , render_xz_grid_(false)
     , render_xz_surface_(false)
@@ -39,7 +39,7 @@ void UIWindow::render_window()
     ImGui::Text("Read-Timer Renderer");
     ImGui::ColorEdit4("Clear color", glm::value_ptr(clear_color_));
     ImGui::Combo("Post processing", &selected_post_processing_type_, renderer::post_processing::post_processing_types_names(), static_cast<int>(renderer::post_processing::PostProcessingTypes::COUNT));    
-    ImGui::Combo("Geometry processing", &selected_geometry_processing_type_, renderer::geometry_processing_types_names(), static_cast<int>(renderer::GeometryProcessingTypes::COUNT));    
+    ImGui::Combo("Geometry processing", &selected_geometry_processing_type_, renderer::post_processing::geometry_processing_types_names(), static_cast<int>(renderer::post_processing::GeometryProcessingTypes::COUNT));    
     ImGui::Separator();
 
 
@@ -98,9 +98,9 @@ renderer::post_processing::PostProcessingTypes UIWindow::get_post_processing_typ
     return static_cast<renderer::post_processing::PostProcessingTypes>(selected_post_processing_type_);
 }
 
-renderer::GeometryProcessingTypes UIWindow::get_geometry_processing_type() const
+renderer::post_processing::GeometryProcessingTypes UIWindow::get_geometry_processing_type() const
 {
-    return static_cast<renderer::GeometryProcessingTypes>(selected_geometry_processing_type_);
+    return static_cast<renderer::post_processing::GeometryProcessingTypes>(selected_geometry_processing_type_);
 }
 
 float UIWindow::get_delta_time() const

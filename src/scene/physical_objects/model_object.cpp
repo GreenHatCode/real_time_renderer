@@ -63,15 +63,23 @@ void ModelObject::render(GLenum draw_mode, bool render_transparent, const std::s
     const auto& nodes = render_transparent ? model_->transparent_nodes : model_->opaque_nodes;
 
     if (color_override_.has_value()) sh->set_uniform("u_light_object_color", *color_override_);
-
+    
     for (auto& node : nodes) {
-
         glm::mat4 model_mat = model_->transform_matrices[node.transform_mat_idx] * base_model_mat;
         sh->set_uniform("u_model_mat", model_mat);
         sh->set_uniform("u_normal_mat", normal_matrix(base_model_mat));
 
-        model_->materials[node.material_idx].bind(*sh);
-        model_->meshes[node.mesh_idx].render(draw_mode);
+        assimp_wrapper::Material mat = model_->materials[node.material_idx];
+        mat.bind(*sh);
+
+        if (mat.is_double_sided()) {
+            glEnable(GL_CULL_FACE);
+            model_->meshes[node.mesh_idx].render(draw_mode); 
+            glDisable(GL_CULL_FACE);
+        } else {
+            model_->meshes[node.mesh_idx].render(draw_mode); 
+        }
+        
     }
 }
 

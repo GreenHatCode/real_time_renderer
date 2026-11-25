@@ -6,9 +6,13 @@ layout (location = 2) in vec2 a_tex_coords;
 layout (location = 3) in vec3 a_tangent;
 layout (location = 4) in vec3 a_bitangent;
 
+
+layout(std140, binding = 0) uniform FrameData {
+    mat4 view_mat;
+    mat4 projection_mat;
+    vec4 camera_pos; // xyz = camera_position_, w = unused
+};
 uniform mat4 u_model_mat;
-uniform mat4 u_view_mat;
-uniform mat4 u_projection_mat;
 uniform mat3 u_normal_mat;
 
 out VSOut {
@@ -21,7 +25,7 @@ out VSOut {
 
 void main() {
     vec4 world_pos = u_model_mat * vec4(a_pos, 1.0);
-    gl_Position = u_projection_mat * u_view_mat * world_pos;
+    gl_Position = projection_mat * view_mat * world_pos;
     
     vs_out.normal = normalize(u_normal_mat * a_normal);
     vs_out.frag_pos = vec3(world_pos);

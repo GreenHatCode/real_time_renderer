@@ -22,23 +22,26 @@ namespace renderer {
         inline constexpr int32_t DIRECTIONAL_LIGHTS_SHADOW_MAP_TEXTURE_UNIT = 0;
         inline constexpr int32_t SPOT_LIGHTS_SHADOW_MAP_TEXTURE_UNIT = 1;
         inline constexpr int32_t POINT_LIGHTS_SHADOW_MAP_TEXTURE_UNIT = 2;
+        inline constexpr int32_t FRAG_COORDS_TEXTURE_UNIT = 3;
+        inline constexpr int32_t FRAG_NORMAL_TEXTURE_UNIT = 4;
+        inline constexpr int32_t FRAG_COLOR_TEXTURE_UNIT = 5;
+        inline constexpr int32_t AMBIENT_OCCLUSION_TEXTURE_UNIT = 6;
+        // ssao
+        
 
-        inline constexpr int32_t ALBEDO_TEXTURE_TEXTURE_UNIT = 5;
-        inline constexpr int32_t NORMAL_TEXTURE_TEXTURE_UNIT = 6;
-        inline constexpr int32_t METALLIC_TEXTURE_TEXTURE_UNIT = 7;
-        inline constexpr int32_t ROUGHNESS_TEXTURE_TEXTURE_UNIT = 8;
-        inline constexpr int32_t AO_TEXTURE_TEXTURE_UNIT = 9;
-        inline constexpr int32_t EMISSIVE_TEXTURE_TEXTURE_UNIT = 10;
-        inline constexpr int32_t HEIGHT_TEXTURE_TEXTURE_UNIT = 11;
+        inline constexpr int32_t ALBEDO_TEXTURE_TEXTURE_UNIT = 8;
+        inline constexpr int32_t NORMAL_TEXTURE_TEXTURE_UNIT = 9;
+        inline constexpr int32_t METALLIC_TEXTURE_TEXTURE_UNIT = 10;
+        inline constexpr int32_t ROUGHNESS_TEXTURE_TEXTURE_UNIT = 11;
+        inline constexpr int32_t AO_TEXTURE_TEXTURE_UNIT = 12;
+        inline constexpr int32_t EMISSIVE_TEXTURE_TEXTURE_UNIT = 13;
+        inline constexpr int32_t HEIGHT_TEXTURE_TEXTURE_UNIT = 14;
 
         // deferred render with ssao
-        inline constexpr int32_t NOISE_TEXTURE_TEXTURE_UNIT = 5;
-        inline constexpr int32_t BLUR_TEXTURE_TEXTURE_UNIT = 5;
-        inline constexpr int32_t FRAG_COORDS_TEXTURE_UNIT = 6;
-        inline constexpr int32_t FRAG_NORMAL_TEXTURE_UNIT = 7;
-        inline constexpr int32_t FRAG_COLOR_TEXTURE_UNIT = 8;
-        inline constexpr int32_t DEPTH_BUFFER_TEXTURE_UNIT = 9;
-        inline constexpr int32_t AMBIENT_OCCLUSION_TEXTURE_UNIT = 10;
+        inline constexpr int32_t NOISE_TEXTURE_TEXTURE_UNIT = 15;
+        inline constexpr int32_t BLUR_TEXTURE_TEXTURE_UNIT = 15;
+        inline constexpr int32_t DEPTH_BUFFER_TEXTURE_UNIT = 7;
+        
 
 
     } // namespace bind_texture_units

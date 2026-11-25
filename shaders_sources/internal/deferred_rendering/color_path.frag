@@ -1,50 +1,49 @@
 #version 460 core
 
-struct DirectionalLight {
-    vec3 ambient;
-    vec3 diffuse;
-    vec3 specular;
-    vec3 color;
-    vec3 direction;
-
-    mat4 light_space_mat; // light's projection_mat * view_mat
+struct GPUDirectionalLight {
+    vec4 direction; // xyz = direction
+    vec4 ambient;   // xyz = ambient
+    vec4 diffuse;   // xyz = diffuse
+    vec4 specular;  // xyz = specular
+    vec4 color;     // xyz = color
+    mat4 light_space_matrix; // light's projection_mat * view_mat
 };
 
-struct PointLight {
-    vec3 ambient;
-    vec3 diffuse;
-    vec3 specular;
-    vec3 color;
-    vec3 position;
-
-    float constant;
-    float linear;
-    float quadratic;
-
-    float far_plane;
-    mat4 light_space_mat; // light's projection_mat * view_mat
+struct GPUPointLight {
+    vec4 position;  // xyz = position, w = constant
+    vec4 ambient;   // xyz = ambient,  w = linear
+    vec4 diffuse;   // xyz = diffuse,  w = quadratic
+    vec4 specular;  // xyz = specular, w = far_plane
+    vec4 color;     // xyz = color
+    mat4 light_space_matrix; // light's projection_mat * view_mat
 };
 
-struct SpotLight {
-    vec3 ambient;
-    vec3 diffuse;
-    vec3 specular;
-    vec3 color;
-    vec3 position;
-    vec3 direction;
-
-    float constant;
-    float linear;
-    float quadratic;
-
-    float cut_off;
-    float outer_cut_off;
-
-    mat4 light_space_mat; // light's projection_mat * view_mat
+struct GPUSpotLight {
+    vec4 position;  // xyz = position,  w = cut_off
+    vec4 direction; // xyz = direction, w = outer_cut_off
+    vec4 ambient;   // xyz = ambient,   w = constant
+    vec4 diffuse;   // xyz = diffuse,   w = linear
+    vec4 specular;  // xyz = specular,  w = quadratic
+    vec4 color;     // xyz = color
+    mat4 light_space_matrix; // light's projection_mat * view_mat
 };
 
-const uint MAX_LIGHTS = 10;
+const int MAX_LIGHTS_PER_TYPE = 10;
 const float DEFAULT_AMBIENT = 0.1;
+
+layout(std140, binding = 0) uniform FrameData {
+    mat4 view_mat;
+    mat4 projection_mat;
+    vec4 camera_pos; // xyz = camera_position_, w = unused
+};
+
+layout(std140, binding = 1) uniform LightsData {
+    GPUDirectionalLight dir_lights[MAX_LIGHTS_PER_TYPE];
+    GPUPointLight       point_lights[MAX_LIGHTS_PER_TYPE];
+    GPUSpotLight        spot_lights[MAX_LIGHTS_PER_TYPE];
+    ivec4               light_counts; // x = dir, y = point, z = spot, w = unused
+};
+
 
 in VSOut {
     vec2 tex_coords;
@@ -54,27 +53,16 @@ out vec4 FragColor;
 
 
 // shadow mapping
-uniform sampler2DArray u_directional_lights_shadow_map_array; // layout (binding = 0)
-uniform sampler2DArray u_spot_lights_shadow_map_array; // layout (binding = 1)
-uniform samplerCubeArray u_point_lights_shadow_map_array; // layout (binding = 2)
+layout (binding = 0) uniform sampler2DArray u_directional_lights_shadow_map_array;
+layout (binding = 1) uniform sampler2DArray u_spot_lights_shadow_map_array; 
+layout (binding = 2) uniform samplerCubeArray u_point_lights_shadow_map_array; 
 
 // textures
-layout (binding = 6) uniform sampler2D frag_coords_texture;
-layout (binding = 7) uniform sampler2D frag_normal_texture;
-layout (binding = 8) uniform sampler2D frag_color_texture;
-layout (binding = 9) uniform sampler2D depth_buffer_texture;
-layout (binding = 10) uniform sampler2D ambient_occlusion_texture;
-
-
-// lighting
-uniform vec3 u_camera_pos;
-uniform DirectionalLight directional_lights[MAX_LIGHTS];
-uniform PointLight point_lights[MAX_LIGHTS];
-uniform SpotLight spot_lights[MAX_LIGHTS];
-
-uniform uint u_directional_lights_count;
-uniform uint u_point_lights_count;
-uniform uint u_spot_lights_count;
+layout (binding = 3) uniform sampler2D frag_coords_texture;
+layout (binding = 4) uniform sampler2D frag_normal_texture;
+layout (binding = 5) uniform sampler2D frag_color_texture;
+layout (binding = 6) uniform sampler2D ambient_occlusion_texture;
+layout (binding = 7) uniform sampler2D depth_buffer_texture;
 
 vec3 process_directional_lights(vec3, vec3, vec3, vec3);
 vec3 process_point_lights(vec3, vec3, vec3, vec3);
@@ -130,7 +118,7 @@ void main() {
     vec3 frag_pos = texture(frag_coords_texture, vs_out.tex_coords).rgb;
     vec3 unit_normal = texture(frag_normal_texture, vs_out.tex_coords).rgb; // normalized in g-buffer shader
     vec4 frag_color = texture(frag_color_texture, vs_out.tex_coords).rgba;
-    vec3 view_dir = normalize(u_camera_pos - frag_pos);
+    vec3 view_dir = normalize(camera_pos.xyz - frag_pos);
     float ambient_occlusion = texture(ambient_occlusion_texture, vs_out.tex_coords).r;
 
     vec3 direction_lights_color = process_directional_lights(unit_normal, view_dir, frag_pos, frag_color.rgb);
@@ -145,15 +133,14 @@ void main() {
 vec3 process_directional_lights(vec3 unit_normal, vec3 view_dir, vec3 frag_pos, vec3 diffuse_color) {
     vec3 diffuse = vec3(0.0);
 
-    for (uint i = 0; i < u_directional_lights_count; ++i) {
-        vec4 frag_pos_light_space = directional_lights[i].light_space_mat * vec4(frag_pos, 1.0);
+    for (uint i = 0; i < light_counts.x; ++i) {
+        vec4 frag_pos_light_space = dir_lights[i].light_space_matrix * vec4(frag_pos, 1.0);
         float shadow = calculate_shadow(
-            u_directional_lights_shadow_map_array, frag_pos_light_space, i, -directional_lights[i].direction, unit_normal
+            u_directional_lights_shadow_map_array, frag_pos_light_space, i, -dir_lights[i].direction.xyz, unit_normal
         );
 
-        float diff = max(dot(unit_normal, -directional_lights[i].direction), 0.0);
-
-        diffuse += diff * directional_lights[i].color * (1.0 - shadow) * diffuse_color;
+        float diff = max(dot(unit_normal, -dir_lights[i].direction.xyz), 0.0);
+        diffuse += diff * dir_lights[i].color.xyz * (1.0 - shadow) * diffuse_color;
     }
     
     return diffuse;
@@ -163,12 +150,12 @@ vec3 process_point_lights(vec3 unit_normal, vec3 view_dir, vec3 frag_pos, vec3 d
     vec3 diffuse = vec3(0.0);
     vec3 specular = vec3(0.0);
 
-    for (uint i = 0; i < u_point_lights_count; ++i) {
+    for (uint i = 0; i < light_counts.y; ++i) {
 
-        vec3 light_dir = normalize(point_lights[i].position - frag_pos);
+        vec3 light_dir = normalize(point_lights[i].position.xyz - frag_pos);
 
         float shadow = calculate_point_light_shadow(
-            u_point_lights_shadow_map_array, frag_pos, i, point_lights[i].position, point_lights[i].far_plane, unit_normal
+            u_point_lights_shadow_map_array, frag_pos, i, point_lights[i].position.xyz, point_lights[i].specular.w, unit_normal
         );
 
         
@@ -177,11 +164,11 @@ vec3 process_point_lights(vec3 unit_normal, vec3 view_dir, vec3 frag_pos, vec3 d
         vec3 reflect_dir = reflect(-light_dir, unit_normal);
         float spec = pow(max(dot(view_dir, reflect_dir), 0.0), 64);
 
-        float distance = length(point_lights[i].position - frag_pos);
-        float attenuation = 1.0 / (point_lights[i].constant  + point_lights[i].linear * distance + point_lights[i].quadratic * pow(distance, 2));
+        float distance = length(point_lights[i].position.xyz - frag_pos);
+        float attenuation = 1.0 / (point_lights[i].ambient.w  + point_lights[i].diffuse.w * distance + point_lights[i].specular.w * pow(distance, 2));
 
-        diffuse += point_lights[i].diffuse * point_lights[i].color * diff * attenuation * (1.0 - shadow) * diffuse_color;
-        specular += point_lights[i].specular * point_lights[i].color * spec * attenuation * (1.0 - shadow) * diffuse_color; // todo: maybe use specular map if possible
+        diffuse += point_lights[i].diffuse.xyz * point_lights[i].color.xyz * diff * attenuation * (1.0 - shadow) * diffuse_color;
+        specular += point_lights[i].specular.xyz * point_lights[i].color.xyz * spec * attenuation * (1.0 - shadow) * diffuse_color; // todo: maybe use specular map if possible
     }
 
     return diffuse + specular;
@@ -191,10 +178,10 @@ vec3 process_spot_lights(vec3 unit_normal, vec3 view_dir, vec3 frag_pos, vec3 di
     vec3 diffuse = vec3(0.0);
     vec3 specular = vec3(0.0);
 
-    for (uint i = 0; i < u_spot_lights_count; ++i) {
-        vec4 frag_pos_light_space = spot_lights[i].light_space_mat * vec4(frag_pos, 1.0);
+    for (uint i = 0; i < light_counts.z; ++i) {
+        vec4 frag_pos_light_space = spot_lights[i].light_space_matrix * vec4(frag_pos, 1.0);
 
-        vec3 light_dir = normalize(spot_lights[i].position - frag_pos); // direction of the light ray, not spot light itself
+        vec3 light_dir = normalize(spot_lights[i].position.xyz - frag_pos); // direction of the light ray, not spot light itself
         float shadow = calculate_shadow(
             u_spot_lights_shadow_map_array, frag_pos_light_space, i, light_dir, unit_normal
         );
@@ -204,17 +191,17 @@ vec3 process_spot_lights(vec3 unit_normal, vec3 view_dir, vec3 frag_pos, vec3 di
         vec3 reflect_dir = reflect(-light_dir, unit_normal);
         float spec = pow(max(dot(view_dir, reflect_dir), 0.0), 64);
 
-        float theta = dot(light_dir, -spot_lights[i].direction);
-        float epsilon = spot_lights[i].cut_off - spot_lights[i].outer_cut_off;
-        float intensity = clamp((theta - spot_lights[i].outer_cut_off) / epsilon, 0.0, 1.0);
+        float theta = dot(light_dir, -spot_lights[i].direction.xyz);
+        float epsilon = spot_lights[i].position.w - spot_lights[i].direction.w;
+        float intensity = clamp((theta - spot_lights[i].direction.w) / epsilon, 0.0, 1.0);
         diff *= intensity;
         spec *= intensity;
 
-        float distance = length(spot_lights[i].position - frag_pos);
-        float attenuation = 1.0 / (spot_lights[i].constant  + spot_lights[i].linear * distance + spot_lights[i].quadratic * pow(distance, 2));
+        float distance = length(spot_lights[i].position.xyz - frag_pos);
+        float attenuation = 1.0 / (spot_lights[i].ambient.w  + spot_lights[i].diffuse.w * distance + spot_lights[i].specular.w * pow(distance, 2));
 
-        diffuse += spot_lights[i].diffuse * spot_lights[i].color * diff * attenuation * (1.0 - shadow) * diffuse_color;
-        specular += spot_lights[i].specular *  spot_lights[i].color * spec * attenuation * (1.0 - shadow) * diffuse_color;
+        diffuse += spot_lights[i].diffuse.xyz * spot_lights[i].color.xyz * diff * attenuation * (1.0 - shadow) * diffuse_color;
+        specular += spot_lights[i].specular.xyz *  spot_lights[i].color.xyz * spec * attenuation * (1.0 - shadow) * diffuse_color;
     }
 
     return diffuse + specular;

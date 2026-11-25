@@ -4,8 +4,8 @@ in vec2 v_tex_coords;
 
 out float FragColor;
 
-layout (binding = 5) uniform sampler2D ssao_unblured_texture;
-layout (binding = 9) uniform sampler2D depth_buffer_texture;
+layout (binding = 15) uniform sampler2D ssao_unblured_texture;
+layout (binding = 7) uniform sampler2D depth_buffer_texture;
 uniform int u_blur_size = 4;
 
 

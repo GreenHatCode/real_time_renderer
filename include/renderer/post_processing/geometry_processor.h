@@ -4,7 +4,7 @@
 #include <memory>
 
 namespace renderer {
-
+    namespace post_processing {
     // for now every geometry shader requires 2 steps in redering
     // 1) render normal model
     // 2) render model using geometry shader
@@ -34,4 +34,5 @@ namespace renderer {
         std::shared_ptr<Shader> get_geometry_shader(GeometryProcessingTypes type);
 
     };
+    } // namespace post_processing
 } // namespace renderer

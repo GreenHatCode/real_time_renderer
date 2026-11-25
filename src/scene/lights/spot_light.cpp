@@ -172,20 +172,17 @@ scene::lights::LightType scene::lights::SpotLight::get_type() const
     return type_;
 }
 
-void scene::lights::SpotLight::upload_components(Shader &obj_shader, size_t light_idx) const
+void scene::lights::SpotLight::write_ubo_data(renderer::ShadersUBOManager::LightsUBOWriter &writer) const
 {
-    std::string uniform_name = "spot_lights[" + std::to_string(light_idx) + "]";
-    obj_shader.set_uniform(uniform_name + ".ambient", get_ambient());
-    obj_shader.set_uniform(uniform_name + ".diffuse", get_diffuse());
-    obj_shader.set_uniform(uniform_name + ".specular", get_specular());
-    obj_shader.set_uniform(uniform_name + ".color", get_color());
-    obj_shader.set_uniform(uniform_name + ".position", position_);
-    obj_shader.set_uniform(uniform_name + ".direction", direction_);
-    obj_shader.set_uniform(uniform_name + ".constant", LIGHT_CONSTANT);
-    obj_shader.set_uniform(uniform_name + ".linear", linear_);
-    obj_shader.set_uniform(uniform_name + ".quadratic", quadratic_);
-    obj_shader.set_uniform(uniform_name + ".cut_off", cosine_cut_off_rad_);
-    obj_shader.set_uniform(uniform_name + ".outer_cut_off", cosine_outer_cut_off_rad_);
-    obj_shader.set_uniform(uniform_name + ".light_space_mat", proj_mat_ * view_matrix());
+    if (writer.spot_count >= renderer::ShadersUBOManager::MAX_LIGHTS_PER_TYPE) return;
+    writer.data.spot_lights[writer.spot_count++] = renderer::ShadersUBOManager::GPUSpotLight{
+        .position = glm::vec4(position_, cosine_cut_off_rad_),
+        .direction = glm::vec4(direction_, cosine_outer_cut_off_rad_),
+        .ambient = glm::vec4(get_ambient(), LIGHT_CONSTANT),
+        .diffuse = glm::vec4(get_diffuse(), linear_),
+        .specular = glm::vec4(get_specular(), quadratic_),
+        .color = glm::vec4(get_color(), 1.0f),
+        .light_space_mat = proj_mat_ * view_matrix()
+    };
 }
 

@@ -43,7 +43,7 @@ namespace scene::lights
         );
         std::string get_name() const override;
         LightType get_type() const override;
-        void upload_components(Shader &obj_shader, size_t light_idx) const override;
+        void write_ubo_data(renderer::ShadersUBOManager::LightsUBOWriter& writer) const override;
 
         void set_color(glm::vec3 rgb_color) override;
         glm::vec3 get_color() const override;

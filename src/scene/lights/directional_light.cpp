@@ -6,28 +6,22 @@ using namespace scene::lights;
 using namespace scene::lights::lighting_constants;
 
 DirectionalLight::DirectionalLight(
-    const std::string& name, 
-    glm::vec3 ambient, 
-    glm::vec3 diffuse, 
-    glm::vec3 specular, 
-    glm::vec3 rgb_color, 
-    glm::vec3 direction
-)
-    : LightBase(ambient, diffuse, specular)
-    , direction_(glm::normalize(direction))
-    , name_(name)
-    , type_(LightType::DIRECTIONAL_LIGHT)
-    , color_rgb_(glm::clamp(rgb_color, MIN_LIGHTING_COLOR_VALUE, MAX_LIGHTING_COLOR_VALUE))
+    const std::string &name,
+    glm::vec3 ambient,
+    glm::vec3 diffuse,
+    glm::vec3 specular,
+    glm::vec3 rgb_color,
+    glm::vec3 direction)
+    : LightBase(ambient, diffuse, specular), direction_(glm::normalize(direction)), name_(name), type_(LightType::DIRECTIONAL_LIGHT), color_rgb_(glm::clamp(rgb_color, MIN_LIGHTING_COLOR_VALUE, MAX_LIGHTING_COLOR_VALUE))
 {
 
     ortho_mat_ = glm::ortho(
-        -lighting_constants::LIGHTS_ORTHO_SIDE_SIZE, 
-        lighting_constants::LIGHTS_ORTHO_SIDE_SIZE, 
-        -lighting_constants::LIGHTS_ORTHO_SIDE_SIZE, 
+        -lighting_constants::LIGHTS_ORTHO_SIDE_SIZE,
         lighting_constants::LIGHTS_ORTHO_SIDE_SIZE,
-        lighting_constants::CAMERA_DEFAULT_NEAR_PLANE, 
-        lighting_constants::DIRECTIONAL_LIGHT_DEFAULT_FAR_PLANE
-    );
+        -lighting_constants::LIGHTS_ORTHO_SIDE_SIZE,
+        lighting_constants::LIGHTS_ORTHO_SIDE_SIZE,
+        lighting_constants::CAMERA_DEFAULT_NEAR_PLANE,
+        lighting_constants::DIRECTIONAL_LIGHT_DEFAULT_FAR_PLANE);
 }
 
 void DirectionalLight::set_color(glm::vec3 rgb_color)
@@ -62,8 +56,8 @@ glm::mat4 DirectionalLight::view_matrix(size_t face_idx) const
     if (glm::abs(glm::dot(renderer::defaults::WORLD_UP, direction_)) > 0.999f) {
         // the dir and world_up vectors are collinear, fallback
         return glm::lookAt(position, LOOK_POINT, renderer::defaults::FALLBACK_WORLD_UP);
-    }    
-    
+    }
+
     return glm::lookAt(position, LOOK_POINT, renderer::defaults::WORLD_UP);
 }
 
@@ -82,15 +76,17 @@ LightType DirectionalLight::get_type() const
     return type_;
 }
 
-void DirectionalLight::upload_components(Shader& obj_shader, size_t light_idx) const
+void DirectionalLight::write_ubo_data(renderer::ShadersUBOManager::LightsUBOWriter &writer) const
 {
-    std::string uniform_name = "directional_lights[" + std::to_string(light_idx) + "]";
-    obj_shader.set_uniform(uniform_name + ".ambient", get_ambient());
-    obj_shader.set_uniform(uniform_name + ".diffuse", get_diffuse());
-    obj_shader.set_uniform(uniform_name + ".specular", get_specular());
-    obj_shader.set_uniform(uniform_name + ".color", get_color());
-    obj_shader.set_uniform(uniform_name + ".direction", direction_);
-    obj_shader.set_uniform(uniform_name + ".light_space_mat", ortho_mat_ * view_matrix());
+    if (writer.dir_count >= renderer::ShadersUBOManager::MAX_LIGHTS_PER_TYPE) return;
+    writer.data.dir_lights[writer.dir_count++] = renderer::ShadersUBOManager::GPUDirectionalLight{
+        .direction = glm::vec4(get_direction(), 1.0f),
+        .ambient = glm::vec4(get_ambient(), 1.0f),
+        .diffuse = glm::vec4(get_diffuse(), 1.0f),
+        .specular = glm::vec4(get_specular(), 1.0f),
+        .color = glm::vec4(get_color(), 1.0f),
+        .light_space_mat = ortho_mat_ * view_matrix()
+    };
 }
 
 std::shared_ptr<scene::physical_objects::ModelObject> DirectionalLight::get_model_ptr() const

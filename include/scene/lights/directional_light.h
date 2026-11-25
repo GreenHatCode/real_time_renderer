@@ -1,6 +1,7 @@
 #pragma once
 #include "scene/lights/light_base.h"
 #include <string>
+#include "renderer/shaders_ubo_manager.h"
 
 namespace scene::lights
 {
@@ -37,7 +38,8 @@ namespace scene::lights
 
         std::string get_name() const override;
         LightType get_type() const override;
-        void upload_components(Shader &obj_shader, size_t light_idx) const override;
+
+        void write_ubo_data(renderer::ShadersUBOManager::LightsUBOWriter& writer) const override;
 
         std::shared_ptr<scene::physical_objects::ModelObject> get_model_ptr() const override;
     };

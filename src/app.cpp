@@ -258,8 +258,8 @@ void App::load_sources_debug()
     // imgui_window_->load_model("assimp", "televisor", "resources/televisor/televisor.obj", aiProcess_FlipUVs); 
     // imgui_window_->load_model("assimp", "spider", "resources/assimp-mdb/model-db/Obj/Spider/spider.obj", 0);
     // imgui_window_->load_model("blending", "window", "resources/transparent_window/tinker.obj", 0);
-    imgui_window_->load_model("simple", "bread", "resources/bread_normal_mapping/3DBread010_SQ-1K-JPG.obj", 0, glm::vec3(100.0f));
-    // imgui_window_->load_model("simple", "bunny", "resources/stanford-bunny.obj", aiProcess_FlipUVs, glm::vec3(50.0f));
+    // imgui_window_->load_model("simple", "bread", "resources/bread_normal_mapping/3DBread010_SQ-1K-JPG.obj", 0, glm::vec3(100.0f));
+    imgui_window_->load_model("simple", "bunny", "resources/stanford-bunny.obj", aiProcess_FlipUVs, glm::vec3(50.0f));
 
 #if 1
     // imgui_window_->load_model("simple", "zero_two", "resources/zero_two_2_anime_girl_wifu/scene.gltf", aiProcess_FlipUVs, glm::vec3(100.0f));
@@ -269,11 +269,11 @@ void App::load_sources_debug()
 
 #endif
     // imgui_window_->load_model("lighting", "multi_cube", "resources/multi_cube/tinker.obj", 0);
-    imgui_window_->load_model("simple", "robots", "resources/terrarium_bots_nerdscribbles/scene.gltf", aiProcess_FlipUVs);
+    // imgui_window_->load_model("simple", "robots", "resources/terrarium_bots_nerdscribbles/scene.gltf", aiProcess_FlipUVs);
 
 #if 1
-    imgui_window_->add_light("s1", scene::lights::LightType::SPOT_LIGHT);
-    imgui_window_->add_light("p1", scene::lights::LightType::POINT_LIGHT, glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(50.0f, 15.0f, 50.0f));
+    // imgui_window_->add_light("s1", scene::lights::LightType::SPOT_LIGHT);
+    // imgui_window_->add_light("p1", scene::lights::LightType::POINT_LIGHT, glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(15.0f, 15.0f, 15.0f));
 
     imgui_window_->add_light("dir1",  scene::lights::LightType::DIRECTIONAL_LIGHT, glm::vec3( 1.0f, -1.0f,  0.0f), glm::vec3(0.0f));
 #else
@@ -319,16 +319,17 @@ int32_t App::run()
         imgui_window_->render_window();
         ImGui::Render();
         
+        renderer::Renderer::RendererConfig config;
+        config.clear_color_rgba = imgui_window_->get_clear_color();
+        config.gamma = imgui_window_->get_gamma();
+        config.geometry_processing_type = imgui_window_->get_geometry_processing_type();
+        config.internal_objects_id_mask = imgui_window_->get_selected_internal_objects_id_mask();
+        config.post_processing_type = imgui_window_->get_post_processing_type();
+        config.projection_mat = camera_->projection_matrix(framebuffer_width_, framebuffer_height_);
+        config.view_mat = camera_->view_matrix();
+        config.camera_position = camera_->get_position();
 
-        renderer_->set_clear_color(imgui_window_->get_clear_color());
-        renderer_->set_view_mat(camera_->view_matrix());
-        renderer_->set_projection_mat(camera_->projection_matrix(framebuffer_width_, framebuffer_height_));
-        renderer_->set_camera_position(camera_->get_position());
-        renderer_->set_post_processing(imgui_window_->get_post_processing_type());
-        renderer_->set_geometry_post_processing(imgui_window_->get_geometry_processing_type());
-        renderer_->set_internal_objects_id_mask(imgui_window_->get_selected_internal_objects_id_mask());
-        renderer_->set_gamma(imgui_window_->get_gamma());
-
+        renderer_->set_configs(config);
         renderer_->render_scene(framebuffer_width_, framebuffer_height_);
 
         imgui_window_->set_gpu_time_to_display(renderer_->get_gpu_time());

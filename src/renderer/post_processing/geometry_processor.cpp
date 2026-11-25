@@ -1,6 +1,8 @@
 #include "renderer/post_processing/geometry_processor.h"
 
-renderer::GeometryProcessor::GeometryProcessor()
+using namespace renderer::post_processing;
+
+GeometryProcessor::GeometryProcessor()
 {
     geometry_processing_shaders_.try_emplace(
         GeometryProcessingTypes::NORMALS_VISUALIZATIONS,
@@ -24,7 +26,7 @@ renderer::GeometryProcessor::GeometryProcessor()
 
 }
 
-std::shared_ptr<Shader> renderer::GeometryProcessor::get_geometry_shader(GeometryProcessingTypes type)
+std::shared_ptr<Shader> GeometryProcessor::get_geometry_shader(GeometryProcessingTypes type)
 {
     auto it = geometry_processing_shaders_.find(type);
     assert(it != geometry_processing_shaders_.end());

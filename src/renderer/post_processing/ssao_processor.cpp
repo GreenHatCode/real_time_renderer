@@ -73,7 +73,6 @@ SSAOProcessor::SSAOProcessor()
 void renderer::SSAOProcessor::do_ssao_render(const framebuffers::GFrameBuffer &g_buffer, const glm::mat4& camera_view_mat, const glm::mat4& camera_projection_mat)
 {
     glDisable(GL_DEPTH_TEST);
-    glDisable(GL_BLEND);
     // do ssao path
     ssao_framebuffer_.rescale(g_buffer.get_width(), g_buffer.get_height());
     ssao_framebuffer_.bind();
@@ -82,15 +81,9 @@ void renderer::SSAOProcessor::do_ssao_render(const framebuffers::GFrameBuffer &g
 
 
     ssao_shader_->use();
-
-    // set uniforms
-    ssao_shader_->set_uniform("noise_texture", bind_texture_units::NOISE_TEXTURE_TEXTURE_UNIT);
     glBindTextureUnit(bind_texture_units::NOISE_TEXTURE_TEXTURE_UNIT, noise_texture_.id());
-    ssao_shader_->set_uniform("frag_coords_texture", bind_texture_units::FRAG_COORDS_TEXTURE_UNIT);
     glBindTextureUnit(bind_texture_units::FRAG_COORDS_TEXTURE_UNIT, g_buffer.get_position_buffer_texture());
-    ssao_shader_->set_uniform("frag_normal_texture", bind_texture_units::FRAG_NORMAL_TEXTURE_UNIT);
     glBindTextureUnit(bind_texture_units::FRAG_NORMAL_TEXTURE_UNIT, g_buffer.get_normal_buffer_texture());
-    ssao_shader_->set_uniform("depth_buffer_texture", bind_texture_units::DEPTH_BUFFER_TEXTURE_UNIT);
     glBindTextureUnit(bind_texture_units::DEPTH_BUFFER_TEXTURE_UNIT, g_buffer.get_depth_map_texture());
 
     for (size_t i = 0; i < SAMPLES_COUNT; ++i) {
@@ -100,9 +93,6 @@ void renderer::SSAOProcessor::do_ssao_render(const framebuffers::GFrameBuffer &g
 
     glm::vec2 noise_scale = glm::vec2(g_buffer.get_width() / 4.0, g_buffer.get_height() / 4.0); // screen size divided by noise size 
     ssao_shader_->set_uniform("noise_scale", noise_scale);
-
-    ssao_shader_->set_uniform("u_view_mat", camera_view_mat);
-    ssao_shader_->set_uniform("u_projection_mat", camera_projection_mat);
     ssao_shader_->set_uniform("kernel_size", SAMPLES_COUNT);
 
     post_processing::render_zero_buffer_quad();
@@ -118,16 +108,13 @@ void renderer::SSAOProcessor::do_ssao_render(const framebuffers::GFrameBuffer &g
 
     ssao_blur_shader_->use();
     ssao_blur_shader_->set_uniform("u_blur_size", SSAO_BLUR_SIZE);
-    ssao_blur_shader_->set_uniform("ssao_unblured_texture", bind_texture_units::BLUR_TEXTURE_TEXTURE_UNIT);
     glBindTextureUnit(bind_texture_units::BLUR_TEXTURE_TEXTURE_UNIT, ssao_framebuffer_.get_frame_texture());
-    ssao_blur_shader_->set_uniform("depth_buffer_texture", bind_texture_units::DEPTH_BUFFER_TEXTURE_UNIT);
     glBindTextureUnit(bind_texture_units::DEPTH_BUFFER_TEXTURE_UNIT, g_buffer.get_depth_map_texture());
     
     post_processing::render_zero_buffer_quad();
     ssao_blur_framebuffer_.unbind();
 
     glEnable(GL_DEPTH_TEST);
-    glEnable(GL_BLEND); 
 }
 
 GLuint renderer::SSAOProcessor::get_ssao_oclusion_texture()

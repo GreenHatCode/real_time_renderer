@@ -4,6 +4,7 @@
 #include "shader/shader.h"
 #include "scene/physical_objects/model_object.h"
 #include <memory>
+#include "renderer/shaders_ubo_manager.h"
 
 namespace scene::lights {
 
@@ -70,9 +71,9 @@ namespace scene::lights {
         virtual glm::mat4 view_matrix(size_t face_idx = 0) const = 0;
         virtual glm::mat4 projection_matrix(float framebuffer_width, float framebuffer_height) const = 0;
 
-        virtual void upload_components(Shader& obj_shader, size_t light_idx) const = 0; // push light's data to shader
-        virtual LightType get_type() const = 0;
+        virtual void write_ubo_data(renderer::ShadersUBOManager::LightsUBOWriter& writer) const = 0;
 
+        virtual LightType get_type() const = 0;
         virtual std::shared_ptr<scene::physical_objects::ModelObject> get_model_ptr() const = 0;
 
         virtual ~LightBase() = default;

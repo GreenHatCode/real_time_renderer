@@ -1,7 +1,6 @@
 #pragma once
 #include "opengl.h"
 #include "scene/scene.h"
-#include "camera/i_camera.h"
 #include <memory>
 #include <vector>
 #include "shader/shader.h"
@@ -13,18 +12,32 @@
 #include "scene/lights/light_base.h"
 #include "renderer/frame_buffers/g_framebuffer.h"
 #include "renderer/post_processing/ssao_processor.h"
+#include "renderer/shaders_ubo_manager.h"
 
 namespace renderer {
 
     class Renderer final {
+    public:
+        struct RendererConfig {
+            uint8_t internal_objects_id_mask = 0;
+            glm::vec4 clear_color_rgba = glm::vec4(0.0f);
+            glm::mat4 view_mat = glm::mat4(1.0f);
+            glm::mat4 projection_mat = glm::mat4(1.0f);
+            glm::vec3 camera_position = glm::vec3(1.0f);
+            post_processing::PostProcessingTypes post_processing_type = post_processing::PostProcessingTypes::NO_POST_PROCESSING;
+            post_processing::GeometryProcessingTypes geometry_processing_type = post_processing::GeometryProcessingTypes::NO_GEOMETRY_PROCESSING;
+            float gamma = 2.2f;
+        };
 
+    private:
         struct RenderQueueObject {
             std::shared_ptr<const scene::physical_objects::IRender> obj_ptr;
             float distance_to_viewer;
             GLenum draw_mode;
         };
 
-    private:
+        RendererConfig config_;
+
         profiling::SimpleProfiler profiler_;
         const std::shared_ptr<const scene::Scene> scene_;
         Shader* curr_shader_ptr_; // can be a dangling pointer
@@ -32,22 +45,14 @@ namespace renderer {
 
         SSAOProcessor ssao_processor_;
         post_processing::PostProcessor post_processor_;
-        post_processing::PostProcessingTypes post_processing_type_;
-        GeometryProcessor geometry_processor_;
-        GeometryProcessingTypes geometry_processing_type_;
-
+        post_processing::GeometryProcessor geometry_processor_;
         framebuffers::GFrameBuffer g_buffer_;
+        ShadersUBOManager ubo_manager;
 
         std::vector<RenderQueueObject> opaque_objects_render_queue_;
         std::vector<RenderQueueObject> transparent_objects_render_queue_;
         std::vector<RenderQueueObject> forward_render_render_queue_;
 
-        uint8_t internal_objects_id_mask_;
-
-        glm::vec4 clear_color_rgba_;
-        glm::mat4 view_mat_;
-        glm::mat4 projection_mat_;
-        glm::vec3 camera_position_;
 
         double profile_gpu_time_;
         double profile_cpu_time_;
@@ -58,8 +63,8 @@ namespace renderer {
         std::map<scene::lights::LightType, std::unique_ptr<framebuffers::IShadowFrameBuffer>> shadow_frame_buffers_;
 
         // uniforms and shaders
-        void set_general_shader_uniforms(const std::shared_ptr<Shader> &shader_ptr);
-        void set_lighting_shader_uniforms(const std::shared_ptr<Shader> &shader_ptr);
+        void bind_global_textures();
+        void upload_per_frame_ubos();
 
         void build_rendering_queues();
         void do_shadow_map_render();
@@ -81,16 +86,7 @@ namespace renderer {
         double get_gpu_time() const;
         double get_cpu_time() const;
 
-        void set_clear_color(const glm::vec4& clear_color_rgba);
-        void set_view_mat(const glm::mat4& view_mat);
-        void set_projection_mat(const glm::mat4& projection_mat);
-        void set_camera_position(const glm::vec3& camera_position);
-        void set_internal_objects_id_mask(uint8_t internal_objects_id_mask);
-
-        void set_post_processing(post_processing::PostProcessingTypes type = post_processing::PostProcessingTypes::NO_POST_PROCESSING);
-        void set_geometry_post_processing(GeometryProcessingTypes type = GeometryProcessingTypes::NO_GEOMETRY_PROCESSING);
-        
-        void set_gamma(float value);
+        void set_configs(RendererConfig config);
     };
 
 } // namespace renderer

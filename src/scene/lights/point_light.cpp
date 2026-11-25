@@ -145,18 +145,16 @@ LightType PointLight::get_type() const
     return type_;
 }
 
-void PointLight::upload_components(Shader &obj_shader, size_t light_idx) const
+void PointLight::write_ubo_data(renderer::ShadersUBOManager::LightsUBOWriter &writer) const
 {
-    std::string uniform_name = "point_lights[" + std::to_string(light_idx) + "]";
-    obj_shader.set_uniform(uniform_name + ".ambient", get_ambient());
-    obj_shader.set_uniform(uniform_name + ".diffuse", get_diffuse());
-    obj_shader.set_uniform(uniform_name + ".specular", get_specular());
-    obj_shader.set_uniform(uniform_name + ".color", get_color());
-    obj_shader.set_uniform(uniform_name + ".position", position_);
-    obj_shader.set_uniform(uniform_name + ".constant", LIGHT_CONSTANT);
-    obj_shader.set_uniform(uniform_name + ".linear", linear_);
-    obj_shader.set_uniform(uniform_name + ".quadratic", quadratic_);
-    obj_shader.set_uniform(uniform_name + ".far_plane", calculate_far_plane());
-    obj_shader.set_uniform(uniform_name + ".light_space_mat", proj_mat_ * view_matrix());
-
+    if (writer.point_count >= renderer::ShadersUBOManager::MAX_LIGHTS_PER_TYPE) return;
+    writer.data.point_lights[writer.point_count++] = renderer::ShadersUBOManager::GPUPointLight{
+        .position = glm::vec4(get_position(), LIGHT_CONSTANT),
+        .ambient = glm::vec4(get_ambient(), linear_),
+        .diffuse = glm::vec4(get_diffuse(), quadratic_),
+        .specular = glm::vec4(get_specular(), calculate_far_plane()),
+        .color = glm::vec4(get_color(), 1.0f),
+        .light_space_mat = proj_mat_ * view_matrix()
+    };
 }
+
