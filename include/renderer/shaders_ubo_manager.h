@@ -30,7 +30,7 @@ namespace renderer {
             glm::vec4 ambient;   // xyz = ambient,   w = constant
             glm::vec4 diffuse;   // xyz = diffuse,   w = linear
             glm::vec4 specular;  // xyz = specular,  w = quadratic
-            glm::vec3 color;     // xyz = color
+            glm::vec4 color;     // xyz = color
             glm::mat4 light_space_mat; // light's projection_mat * view_mat
         };
 
