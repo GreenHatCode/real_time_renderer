@@ -10,7 +10,7 @@ Texture2D::Texture2D(aiTextureType type, bool fallback_used)
 }
 
 Texture2D::Texture2D(Texture2D &&rhs) noexcept
-    :type_(rhs.type_)
+    : type_(rhs.type_), fallback_used_(rhs.fallback_used_)
 {
     id_ = rhs.id_;
     rhs.id_ = 0;
@@ -25,6 +25,7 @@ Texture2D &Texture2D::operator=(Texture2D &&rhs) noexcept
     rhs.id_ = 0;
 
     type_ = rhs.type_;
+    fallback_used_ = rhs.fallback_used_;
 
     return *this;
 }
