@@ -152,23 +152,29 @@ vec3 process_point_lights(vec3 unit_normal, vec3 view_dir, vec3 frag_pos, vec3 d
 
     for (uint i = 0; i < light_counts.y; ++i) {
 
-        vec3 light_dir = normalize(point_lights[i].position.xyz - frag_pos);
+        vec3 l_position = point_lights[i].position.xyz;
+        float l_far_plane = point_lights[i].specular.w;
+        float l_constant = point_lights[i].position.w;
+        float l_linear = point_lights[i].ambient.w;
+        float l_quadratic = point_lights[i].diffuse.w;
+        vec3 l_diffuse = point_lights[i].diffuse.xyz;
+        vec3 l_specular = point_lights[i].specular.xyz;
+        vec3 l_color = point_lights[i].color.xyz;
 
+        vec3 light_dir = normalize(l_position - frag_pos);
         float shadow = calculate_point_light_shadow(
-            u_point_lights_shadow_map_array, frag_pos, i, point_lights[i].position.xyz, point_lights[i].specular.w, unit_normal
+            u_point_lights_shadow_map_array, frag_pos, i, l_position, l_far_plane, unit_normal
         );
 
-        
         float diff = max(dot(unit_normal, light_dir), 0.0);
-
         vec3 reflect_dir = reflect(-light_dir, unit_normal);
         float spec = pow(max(dot(view_dir, reflect_dir), 0.0), 64);
 
-        float distance = length(point_lights[i].position.xyz - frag_pos);
-        float attenuation = 1.0 / (point_lights[i].ambient.w  + point_lights[i].diffuse.w * distance + point_lights[i].specular.w * pow(distance, 2));
+        float distance = length(l_position - frag_pos);
+        float attenuation = 1.0 / (l_constant  + l_linear * distance + l_quadratic * pow(distance, 2));
 
-        diffuse += point_lights[i].diffuse.xyz * point_lights[i].color.xyz * diff * attenuation * (1.0 - shadow) * diffuse_color;
-        specular += point_lights[i].specular.xyz * point_lights[i].color.xyz * spec * attenuation * (1.0 - shadow) * diffuse_color; // todo: maybe use specular map if possible
+        diffuse += l_diffuse * l_color * diff * attenuation * (1.0 - shadow) * diffuse_color;
+        specular += l_specular * l_color * spec * attenuation * (1.0 - shadow) * diffuse_color; // todo: maybe use specular map if possible
     }
 
     return diffuse + specular;
