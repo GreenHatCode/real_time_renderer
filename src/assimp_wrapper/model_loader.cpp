@@ -166,7 +166,7 @@ void ModelLoader::load_materials(const std::filesystem::path &path, const aiScen
             material_ptr, {aiTextureType_EMISSIVE, aiTextureType_EMISSION_COLOR}, true);
        
         auto height = manager.load_material_texture(material_ptr, {aiTextureType_HEIGHT}, false);
-        height_map_flag_ |= !height->is_fallback_used();
+        height_map_fallback_ = height_map_fallback_ && height->is_fallback_used();
         
         if (material_ptr->Get(AI_MATKEY_METALLIC_FACTOR, material_properties.metallic_factor) != AI_SUCCESS) {
             material_properties.metallic_factor = metallic->is_fallback_used() ? 0.0f : 1.0f; // fallback for obj files
@@ -217,7 +217,7 @@ void assimp_wrapper::ModelLoader::clear_cached_data()
     vertices_count_ = 0;
     faces_count_ = 0;
 
-    height_map_flag_ = false;
+    height_map_fallback_ = true;
 }
 
 model_t ModelLoader::load_model(const std::filesystem::path &path, uint32_t postprocess_flags)
@@ -258,9 +258,8 @@ model_t ModelLoader::load_model(const std::filesystem::path &path, uint32_t post
     if (opaque_materials_count <= 0) { loaded_model_type = ModelType::TRANSPARENT; opaque_materials_count = 0; }
     else if (transparent_materials_count <= 0) { loaded_model_type = ModelType::OPAQUE; transparent_materials_count = 0; }
 
-    spdlog::info("Loaded model:{}, model_type={}", path.c_str(), node_type_name(loaded_model_type));
 
-    return {
+    model_t model {
         .meshes=std::move(meshes_),
         .opaque_nodes=std::move(opaque_nodes_),
         .transparent_nodes=std::move(transparent_nodes_),
@@ -269,6 +268,9 @@ model_t ModelLoader::load_model(const std::filesystem::path &path, uint32_t post
         .vertices_count=vertices_count_,
         .faces_count=faces_count_,
         .type=loaded_model_type,
-        .has_height_map=height_map_flag_
+        .has_height_map=!height_map_fallback_
     };
+    spdlog::info("Loaded model:{}, model_type={}, has_height_map={}", path.c_str(), node_type_name(model.type), std::to_string(model.has_height_map).c_str());
+
+    return model;
 }

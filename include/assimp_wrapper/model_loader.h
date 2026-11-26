@@ -14,7 +14,7 @@ namespace assimp_wrapper
         uint32_t vertices_count_;
         uint32_t faces_count_;
 
-        bool height_map_flag_;
+        bool height_map_fallback_;
 
         void process_scene(const aiScene *scene);
         void process_node(aiNode *node, const aiScene *scene, uint32_t transformation_mat_idx);

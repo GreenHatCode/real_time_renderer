@@ -26,8 +26,8 @@ std::shared_ptr<Texture2D> TexturesManager::load_material_texture(aiMaterial *ma
     }  
 
     assert(!texture_types.empty() && "Unable to return fallback texture for empty textures_types");
-    spdlog::debug("For material {} there is no texture with type={}. Using fallback texture.", 
-        material->GetName().C_Str(), aiTextureTypeToString(texture_types.front()));
+    spdlog::debug("For material {} there is no texture for any type of {}. Using fallback texture.", 
+        material->GetName().C_Str(), types_vector_to_str(texture_types));
     
     return generate_fallback_texture(texture_types.front());
 }

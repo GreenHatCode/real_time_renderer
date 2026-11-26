@@ -37,6 +37,17 @@ namespace assimp_wrapper {
         bool starts_with(const std::string& str, const std::string& prefix);
         std::filesystem::path make_texture_path(const std::filesystem::path& directory, aiString const& texture_file);
         gl_texture_formats select_gl_formats(int components_number, bool is_srgb);
+
+        inline static std::string types_vector_to_str(const std::vector<aiTextureType>& types) {
+            std::ostringstream ss;
+            ss << '[';
+            for (auto&& t : types) {
+                ss << aiTextureTypeToString(t) << " ";
+            }
+            ss << ']';
+            return ss.str();
+        }
+
     public:
         TexturesManager(const std::filesystem::path &model_base_dir, const aiScene *scene);
         std::shared_ptr<Texture2D> load_material_texture(aiMaterial *material, std::vector<aiTextureType> texture_types, bool is_srgb);
