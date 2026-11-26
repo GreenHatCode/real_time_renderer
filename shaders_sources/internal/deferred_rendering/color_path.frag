@@ -86,7 +86,7 @@ float calculate_shadow(
     float closest_depth = texture(depth_map, vec3(ndc_coords.xy, layer)).r;
     float curr_depth = ndc_coords.z;
 
-    float bias = max(0.005 * (1.0 - dot(frag_normal, -light_dir)), 0.0005);
+    float bias = max(0.005 * (1.0 - dot(frag_normal, light_dir)), 0.0005);
     bias *= max((1.0 - curr_depth) * 5.0, 0.001);
     
     return curr_depth - bias > closest_depth ? 1.0 : 0.0;
@@ -134,13 +134,16 @@ vec3 process_directional_lights(vec3 unit_normal, vec3 view_dir, vec3 frag_pos, 
     vec3 diffuse = vec3(0.0);
 
     for (uint i = 0; i < light_counts.x; ++i) {
+        vec3 l_direction = dir_lights[i].direction.xyz;
+        vec3 l_color = dir_lights[i].color.xyz;
+
         vec4 frag_pos_light_space = dir_lights[i].light_space_matrix * vec4(frag_pos, 1.0);
         float shadow = calculate_shadow(
-            u_directional_lights_shadow_map_array, frag_pos_light_space, i, -dir_lights[i].direction.xyz, unit_normal
+            u_directional_lights_shadow_map_array, frag_pos_light_space, i, l_direction, unit_normal
         );
 
-        float diff = max(dot(unit_normal, -dir_lights[i].direction.xyz), 0.0);
-        diffuse += diff * dir_lights[i].color.xyz * (1.0 - shadow) * diffuse_color;
+        float diff = max(dot(unit_normal, -l_direction), 0.0);
+        diffuse += diff * l_color * (1.0 - shadow) * diffuse_color;
     }
     
     return diffuse;
@@ -185,29 +188,39 @@ vec3 process_spot_lights(vec3 unit_normal, vec3 view_dir, vec3 frag_pos, vec3 di
     vec3 specular = vec3(0.0);
 
     for (uint i = 0; i < light_counts.z; ++i) {
-        vec4 frag_pos_light_space = spot_lights[i].light_space_matrix * vec4(frag_pos, 1.0);
 
-        vec3 light_dir = normalize(spot_lights[i].position.xyz - frag_pos); // direction of the light ray, not spot light itself
+        vec3 l_position = spot_lights[i].position.xyz;
+        vec3 l_direction = spot_lights[i].direction.xyz;
+        float l_cut_off = spot_lights[i].position.w;
+        float l_outer_cut_off = spot_lights[i].direction.w;
+        float l_constant = spot_lights[i].ambient.w;
+        float l_linear = spot_lights[i].diffuse.w;
+        float l_quadratic = spot_lights[i].specular.w;
+        vec3 l_diffuse = spot_lights[i].diffuse.xyz;
+        vec3 l_specular = spot_lights[i].specular.xyz;
+        vec3 l_color = spot_lights[i].color.xyz;
+
+        vec4 frag_pos_light_space = spot_lights[i].light_space_matrix * vec4(frag_pos, 1.0);
+        vec3 light_dir = normalize(l_position - frag_pos); // direction of the light ray, not spot light itself
         float shadow = calculate_shadow(
-            u_spot_lights_shadow_map_array, frag_pos_light_space, i, light_dir, unit_normal
+            u_spot_lights_shadow_map_array, frag_pos_light_space, i, -light_dir, unit_normal
         );
 
         float diff = max(dot(unit_normal, light_dir), 0.0); 
-
         vec3 reflect_dir = reflect(-light_dir, unit_normal);
         float spec = pow(max(dot(view_dir, reflect_dir), 0.0), 64);
 
-        float theta = dot(light_dir, -spot_lights[i].direction.xyz);
-        float epsilon = spot_lights[i].position.w - spot_lights[i].direction.w;
-        float intensity = clamp((theta - spot_lights[i].direction.w) / epsilon, 0.0, 1.0);
+        float theta = dot(light_dir, -l_direction);
+        float epsilon = l_cut_off - l_outer_cut_off;
+        float intensity = clamp((theta - l_outer_cut_off) / epsilon, 0.0, 1.0);
         diff *= intensity;
         spec *= intensity;
 
-        float distance = length(spot_lights[i].position.xyz - frag_pos);
-        float attenuation = 1.0 / (spot_lights[i].ambient.w  + spot_lights[i].diffuse.w * distance + spot_lights[i].specular.w * pow(distance, 2));
+        float distance = length(l_position - frag_pos);
+        float attenuation = 1.0 / (l_constant  + l_linear * distance + l_quadratic * pow(distance, 2));
 
-        diffuse += spot_lights[i].diffuse.xyz * spot_lights[i].color.xyz * diff * attenuation * (1.0 - shadow) * diffuse_color;
-        specular += spot_lights[i].specular.xyz *  spot_lights[i].color.xyz * spec * attenuation * (1.0 - shadow) * diffuse_color;
+        diffuse += l_diffuse * l_color * diff * attenuation * (1.0 - shadow) * diffuse_color;
+        specular += l_specular * l_color * spec * attenuation * (1.0 - shadow) * diffuse_color;
     }
 
     return diffuse + specular;
