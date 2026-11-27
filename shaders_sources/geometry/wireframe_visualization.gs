@@ -17,20 +17,23 @@ out VSOut {
     mat3 tbn_mat;
 } gs_out;
 
-uniform mat4 u_view_mat;
-uniform mat4 u_projection_mat;
+layout(std140, binding = 0) uniform FrameData {
+    mat4 view_mat;
+    mat4 projection_mat;
+    vec4 camera_pos; // xyz = camera_position_, w = unused
+};
 
 void main() {   
     
     // first side
-    gl_Position = u_projection_mat * u_view_mat * vec4(gs_in[0].frag_pos, 1.0);
+    gl_Position = projection_mat * view_mat * vec4(gs_in[0].frag_pos, 1.0);
     gs_out.normal = gs_in[0].normal;
     gs_out.frag_pos = gs_in[0].frag_pos;
     gs_out.tex_coords = gs_in[0].tex_coords;
     gs_out.tbn_mat = gs_in[0].tbn_mat;
     EmitVertex();
 
-    gl_Position = u_projection_mat * u_view_mat * vec4(gs_in[1].frag_pos, 1.0);
+    gl_Position = projection_mat * view_mat * vec4(gs_in[1].frag_pos, 1.0);
     gs_out.normal = gs_in[1].normal;
     gs_out.frag_pos = gs_in[1].frag_pos;
     gs_out.tex_coords = gs_in[1].tex_coords;
@@ -38,14 +41,14 @@ void main() {
     EmitVertex();
 
     // second side
-    gl_Position = u_projection_mat * u_view_mat * vec4(gs_in[1].frag_pos, 1.0);
+    gl_Position = projection_mat * view_mat * vec4(gs_in[1].frag_pos, 1.0);
     gs_out.normal = gs_in[1].normal;
     gs_out.frag_pos = gs_in[1].frag_pos;
     gs_out.tex_coords = gs_in[1].tex_coords;
     gs_out.tbn_mat = gs_in[1].tbn_mat;
     EmitVertex();
 
-    gl_Position = u_projection_mat * u_view_mat * vec4(gs_in[2].frag_pos, 1.0);
+    gl_Position = projection_mat * view_mat * vec4(gs_in[2].frag_pos, 1.0);
     gs_out.normal = gs_in[2].normal;
     gs_out.frag_pos = gs_in[2].frag_pos;
     gs_out.tex_coords = gs_in[2].tex_coords;
@@ -53,14 +56,14 @@ void main() {
     EmitVertex();
 
     // third side
-    gl_Position = u_projection_mat * u_view_mat * vec4(gs_in[2].frag_pos, 1.0);
+    gl_Position = projection_mat * view_mat * vec4(gs_in[2].frag_pos, 1.0);
     gs_out.normal = gs_in[2].normal;
     gs_out.frag_pos = gs_in[2].frag_pos;
     gs_out.tex_coords = gs_in[2].tex_coords;
     gs_out.tbn_mat = gs_in[2].tbn_mat;
     EmitVertex();
 
-    gl_Position = u_projection_mat * u_view_mat * vec4(gs_in[0].frag_pos, 1.0);
+    gl_Position = projection_mat * view_mat * vec4(gs_in[0].frag_pos, 1.0);
     gs_out.normal = gs_in[0].normal;
     gs_out.frag_pos = gs_in[0].frag_pos;
     gs_out.tex_coords = gs_in[0].tex_coords;

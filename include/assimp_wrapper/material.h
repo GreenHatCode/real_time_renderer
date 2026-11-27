@@ -31,7 +31,20 @@ namespace assimp_wrapper {
         std::shared_ptr<Texture2D> emissive_texture_;  // sRGB
         std::shared_ptr<Texture2D> height_texture_;
 
+    /*
+        struct in GLSL
+        
+        uniform Material {
+            vec4 base_color;
+            vec3 emissive_color;
+            float metallic_factor;
+            float roughness_factor;
+            float ao_strength;
+            float alpha_cutoff;
+            int alpha_mask;    
+        };
 
+    */
     public:
         Material(
             const pbr_material_properties& properties,
