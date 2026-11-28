@@ -80,13 +80,6 @@ layout (binding = 11) uniform sampler2D texture_roughness;
 layout (binding = 12) uniform sampler2D texture_ao;
 layout (binding = 13) uniform sampler2D texture_emissive;
 
-vec3 process_directional_lights(vec3, vec3, vec3, vec3);
-vec3 process_point_lights(vec3, vec3, vec3, vec3);
-vec3 process_spot_lights(vec3, vec3, vec3, vec3);
-vec3 process_directional_lights(vec3, vec3, vec3, vec3);
-vec3 process_point_lights(vec3, vec3, vec3, vec3);
-vec3 process_spot_lights(vec3, vec3, vec3, vec3);
-
 float calculate_shadow(
     sampler2DArray depth_map, 
     vec4 frag_pos_light_space, 
@@ -279,7 +272,7 @@ void main() {
 
 
     // PBR material properties
-    vec4 albedo2 = texture(texture_albedo, vs_out.tex_coords) * material.base_color;
+    vec4 albedo_base = texture(texture_albedo, vs_out.tex_coords) * material.base_color;
     float metallic = texture(texture_metallic, vs_out.tex_coords).b * material.metallic_factor;
     float roughness = texture(texture_roughness, vs_out.tex_coords).g * material.roughness_factor;
     
@@ -288,7 +281,7 @@ void main() {
     vec3 emissive = material.emissive_color * texture(texture_emissive, vs_out.tex_coords).rgb;
 
 
-    vec3 albedo = vec3(albedo2);
+    vec3 albedo = vec3(albedo_base);
 
 
     // calculate reflectance at normal incidence; if dia-electric (like plastic) use F0 
@@ -296,26 +289,22 @@ void main() {
     vec3 F0 = vec3(0.04); 
     F0 = mix(F0, albedo, metallic);
 
-    vec3 Lo = vec3(0.0); // TODO: implement shadow mapping and using all lights types
-    for (uint i = 0; i < light_counts.y; ++i) {
 
-        vec3 l_position = point_lights[i].position.xyz;
-        float l_far_plane = point_lights[i].specular.w;
-        float l_constant = point_lights[i].position.w;
-        float l_linear = point_lights[i].ambient.w;
-        float l_quadratic = point_lights[i].diffuse.w;
-        vec3 l_diffuse = point_lights[i].diffuse.xyz;
-        vec3 l_specular = point_lights[i].specular.xyz;
-        vec3 l_color = point_lights[i].color.xyz;
+    // glass rendering
+    vec3 total_diffuse  = vec3(0.0);
+    vec3 total_specular = vec3(0.0);
+    vec3 Lo = vec3(0.0); // TODO: implement shadow mapping and using all lights types
+    for (uint i = 0; i < light_counts.x; ++i) {
+
+        vec3 l_direction = dir_lights[i].direction.xyz;
+        vec3 l_color = dir_lights[i].color.xyz;
 
 
 
         // calculate per-light radiance
-        vec3 light_dir = normalize(l_position - vs_out.frag_pos);
+        vec3 light_dir = -l_direction;
         vec3 half_way = normalize(view_dir + light_dir);
-        float distance = length(l_position - vs_out.frag_pos);
-        float attenuation = 1.0 / (l_constant  + l_linear * distance + l_quadratic * pow(distance, 2)); // TODO: remove lighting params to more realistic light
-        vec3 radiance = l_color * attenuation;
+        vec3 radiance = l_color;
 
         // Cook-Torrance BRDF
         float NDF = distribution_ggx(unit_normal, half_way, roughness);   
@@ -342,17 +331,39 @@ void main() {
 
         // add to outgoing radiance Lo
         Lo += (kD * albedo / PI + specular) * radiance * NdotL;  // note that we already multiplied the BRDF by the Fresnel (kS) so we won't multiply by kS again
+    
+        // glass render
+        total_diffuse  += (kD * albedo / PI) * radiance * NdotL;
+        total_specular += specular * radiance * NdotL;
     }
 
     // ambient lighting (note that the next IBL tutorial will replace 
     // this ambient lighting with environment lighting).
-    vec3 ambient = vec3(0.03) * albedo * ao;
+    vec3 ambient = DEFAULT_AMBIENT * albedo * ao;
     vec3 color = ambient + Lo;
 
-    // HDR tonemapping
-    color = color / (color + vec3(1.0));
 
-    FragColor = vec4(color, 1.0);
+
+    // glass rendering
+    float surface_alpha = albedo_base.a * (1.0 - material.transmission_factor);
+    vec3 F = fresnel_schlick(max(dot(unit_normal, view_dir), 0.0), F0);
+
+    // Subtle ambient environment reflection so grazing edges catch light instead of turning black
+    vec3 env_reflection = vec3(0.15) * F; 
+
+    // Keep glass mostly transparent even at grazing angles (max ~0.25 Fresnel opacity)
+    float fresnel_alpha = max(F.r, max(F.g, F.b)) * 0.25 * material.transmission_factor;
+
+    float final_alpha = clamp(surface_alpha + fresnel_alpha + length(total_specular), 0.0, 1.0);
+    color = (total_diffuse + ambient) * surface_alpha + total_specular + env_reflection + emissive;
+
+
+
+    // HDR tonemapping
+    // color = color / (color + vec3(1.0));
+    // color = pow(color, vec3(1.0/2.2)); // TODO: maybe remove, but scene looks a lot more dark without it
+    FragColor = vec4(color, final_alpha);
+
 
 
 

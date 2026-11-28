@@ -67,17 +67,17 @@ void ModelObject::render(GLenum draw_mode, bool render_transparent, const std::s
     for (auto& node : nodes) {
         glm::mat4 model_mat = model_->transform_matrices[node.transform_mat_idx] * base_model_mat;
         sh->set_uniform("u_model_mat", model_mat);
-        sh->set_uniform("u_normal_mat", normal_matrix(base_model_mat));
+        sh->set_uniform("u_normal_mat", normal_matrix(model_mat));
 
         assimp_wrapper::Material mat = model_->materials[node.material_idx];
         mat.bind(*sh);
 
         if (mat.is_double_sided()) {
+            model_->meshes[node.mesh_idx].render(draw_mode); 
+        } else {
             glEnable(GL_CULL_FACE);
             model_->meshes[node.mesh_idx].render(draw_mode); 
             glDisable(GL_CULL_FACE);
-        } else {
-            model_->meshes[node.mesh_idx].render(draw_mode); 
         }
         
     }

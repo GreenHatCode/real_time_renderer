@@ -25,9 +25,11 @@ namespace renderer {
         inline constexpr int32_t FRAG_COORDS_TEXTURE_UNIT = 3;
         inline constexpr int32_t FRAG_NORMAL_TEXTURE_UNIT = 4;
         inline constexpr int32_t FRAG_COLOR_TEXTURE_UNIT = 5;
-        inline constexpr int32_t AMBIENT_OCCLUSION_TEXTURE_UNIT = 6;
-        // ssao
-        
+        inline constexpr int32_t FRAG_ORM_TEXTURE_UNIT = 16;        
+        inline constexpr int32_t FRAG_EMISSIVE_TEXTURE_UNIT = 17;   
+        inline constexpr int32_t AMBIENT_OCCLUSION_TEXTURE_UNIT = 6;    
+     
+
 
         inline constexpr int32_t ALBEDO_TEXTURE_TEXTURE_UNIT = 8;
         inline constexpr int32_t NORMAL_TEXTURE_TEXTURE_UNIT = 9;
