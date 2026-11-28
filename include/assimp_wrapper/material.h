@@ -8,7 +8,13 @@ namespace assimp_wrapper {
     class Material final {
     public:
         inline static constexpr float OPAQUE_MESH_MATERIAL_OPACITY = 1.0f;
+        enum class AlphaMode {
+            OPAQUE,
+            MASK,
+            BLEND
+        };
 
+        
         struct pbr_material_properties {
             glm::vec4 base_color{1.0f};
             glm::vec3 emissive_color{0.0f};
@@ -18,6 +24,12 @@ namespace assimp_wrapper {
             float alpha_cutoff = 0.5f;
             bool double_sided = false;
             bool alpha_mask = false;
+            bool is_transparent = false;
+            float transmission_factor = 0.0f;
+
+            // internal and aren't used in shaders
+            AlphaMode alpha_mode = AlphaMode::OPAQUE;
+            bool has_transmission_tex = false;
         };
 
     private:
@@ -47,6 +59,7 @@ namespace assimp_wrapper {
         uniform Material material;
 
     */
+
     public:
         Material(
             const pbr_material_properties& properties,
@@ -60,6 +73,7 @@ namespace assimp_wrapper {
         );
         float get_opacity() const;
         bool is_double_sided() const;
+        bool is_transparent() const;
         void bind(Shader &shader) const;
     };
     

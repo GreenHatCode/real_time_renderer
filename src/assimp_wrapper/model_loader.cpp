@@ -135,25 +135,37 @@ void ModelLoader::load_materials(const std::filesystem::path &path, const aiScen
             base_color.a = opacity;
         }
 
+
+        // handling glass-like materials from glTF
+        float transmission_factor = 0.0f;
+        material_ptr->Get(AI_MATKEY_TRANSMISSION_FACTOR, transmission_factor);
+        material_properties.has_transmission_tex = material_ptr->GetTextureCount(aiTextureType_TRANSMISSION) > 0;
+        if (material_properties.has_transmission_tex && transmission_factor <= 0.00001f) transmission_factor = 1.0f;
+
+
+        bool is_alpha_blend = false;
         aiString alpha_mode;
         if (material_ptr->Get(AI_MATKEY_GLTF_ALPHAMODE, alpha_mode) == AI_SUCCESS) {
             std::string mode = alpha_mode.C_Str();
             if (mode == "OPAQUE") {
                 base_color.a = 1.0f;
+                material_properties.alpha_mode = Material::AlphaMode::OPAQUE;
             } else if (mode == "MASK") {
-                base_color.a = 1.0f; // rendered in opaque pass with discard
                 material_properties.alpha_mask = true;
                 material_ptr->Get(AI_MATKEY_GLTF_ALPHACUTOFF, material_properties.alpha_cutoff);
+                material_properties.alpha_mode = Material::AlphaMode::MASK;
             }
-            else if (mode == "BLEND" && base_color.a >= 1.0f) {
-                base_color.a = 0.99f;
+            else if (mode == "BLEND") {
+                is_alpha_blend = true;
+                material_properties.alpha_mode = Material::AlphaMode::BLEND;
             }
         }
+
+        bool is_transmissive = (transmission_factor > 0.0f) || material_properties.has_transmission_tex;
+        material_properties.is_transparent = is_alpha_blend || is_transmissive;
+        material_properties.transmission_factor = transmission_factor;
         material_properties.base_color = glm::vec4(base_color.r, base_color.g, base_color.b, base_color.a);
 
-
-
-        
         auto albedo = manager.load_material_texture(
             material_ptr, {aiTextureType_BASE_COLOR, aiTextureType_DIFFUSE}, false);
         auto normal = manager.load_material_texture(
@@ -203,7 +215,8 @@ void ModelLoader::load_materials(const std::filesystem::path &path, const aiScen
         material_ptr->Get(AI_MATKEY_NAME, mat_name);
         std::stringstream ss;
         ss << base_color.r << " " << base_color.g << " " << base_color.b << " " << base_color.a;
-        spdlog::info("Loaded Material: {} | Base color RGBA: ({})", mat_name.C_Str(), ss.str());
+        spdlog::info("Loaded Material: {} | Base color RGBA: ({}) | is_transparent: {} | transmission_factor: {}", 
+            mat_name.C_Str(), ss.str(), std::to_string(material_properties.is_transparent), material_properties.transmission_factor);
     }
 }
 
@@ -244,19 +257,13 @@ model_t ModelLoader::load_model(const std::filesystem::path &path, uint32_t post
     process_scene(scene);
     process_meshes(scene);
 
-
-    int32_t opaque_materials_count = std::count_if(  // how many transparent and opaque materials 
-        materials_.cbegin(), 
-        materials_.cend(), 
-        [](const Material& m) { 
-            return m.get_opacity() >= Material::OPAQUE_MESH_MATERIAL_OPACITY;
-        }
-    );
+    size_t opaque_materials = 0, transparent_materials = 0;
+    auto counter_lambda = [&opaque_materials, &transparent_materials](const auto& m) { m.is_transparent() ? ++transparent_materials : ++opaque_materials; };
+    std::for_each(materials_.begin(), materials_.end(), counter_lambda);
 
     ModelType loaded_model_type = ModelType::OPAQUE_AND_TRANSPARENT;
-    int32_t transparent_materials_count = scene->mNumMaterials - opaque_materials_count;
-    if (opaque_materials_count <= 0) { loaded_model_type = ModelType::TRANSPARENT; opaque_materials_count = 0; }
-    else if (transparent_materials_count <= 0) { loaded_model_type = ModelType::OPAQUE; transparent_materials_count = 0; }
+    if (opaque_materials == 0) { loaded_model_type = ModelType::TRANSPARENT; }
+    else if (transparent_materials == 0) { loaded_model_type = ModelType::OPAQUE; }
 
 
     model_t model {
