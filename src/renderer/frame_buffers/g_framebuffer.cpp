@@ -24,6 +24,8 @@ void renderer::framebuffers::GFrameBuffer::delete_buffers()
     glDeleteTextures(1, &texture_position_);
     glDeleteTextures(1, &texture_normal_);
     glDeleteTextures(1, &texture_albedospec_);
+    glDeleteTextures(1, &texture_orm_);
+    glDeleteTextures(1, &texture_emissive_);
     glDeleteTextures(1, &depth_buffer_);
 }
 
@@ -44,6 +46,16 @@ void renderer::framebuffers::GFrameBuffer::create_buffers()
     glTextureParameteri(texture_albedospec_, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTextureParameteri(texture_albedospec_, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
+    glCreateTextures(GL_TEXTURE_2D, 1, &texture_orm_);
+    glTextureStorage2D(texture_orm_, 1, GL_RGBA8, width_, height_);
+    glTextureParameteri(texture_orm_, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTextureParameteri(texture_orm_, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+    glCreateTextures(GL_TEXTURE_2D, 1, &texture_emissive_);
+    glTextureStorage2D(texture_emissive_, 1, GL_RGBA16F, width_, height_);
+    glTextureParameteri(texture_emissive_, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTextureParameteri(texture_emissive_, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
     glCreateTextures(GL_TEXTURE_2D, 1, &depth_buffer_);
     glTextureStorage2D(depth_buffer_, 1, GL_DEPTH_COMPONENT24, width_, height_);
     glTextureParameteri(depth_buffer_, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
@@ -54,13 +66,17 @@ void renderer::framebuffers::GFrameBuffer::create_buffers()
     glNamedFramebufferTexture(fbo_, GL_COLOR_ATTACHMENT0, texture_position_, 0);
     glNamedFramebufferTexture(fbo_, GL_COLOR_ATTACHMENT1, texture_normal_, 0);
     glNamedFramebufferTexture(fbo_, GL_COLOR_ATTACHMENT2, texture_albedospec_, 0);
+    glNamedFramebufferTexture(fbo_, GL_COLOR_ATTACHMENT3, texture_orm_, 0);
+    glNamedFramebufferTexture(fbo_, GL_COLOR_ATTACHMENT4, texture_emissive_, 0);
 
     constexpr GLenum draw_buffers[] = { 
         GL_COLOR_ATTACHMENT0, 
         GL_COLOR_ATTACHMENT1, 
-        GL_COLOR_ATTACHMENT2 
+        GL_COLOR_ATTACHMENT2,
+        GL_COLOR_ATTACHMENT3,
+        GL_COLOR_ATTACHMENT4
     };
-    glNamedFramebufferDrawBuffers(fbo_, 3, draw_buffers);
+    glNamedFramebufferDrawBuffers(fbo_, std::size(draw_buffers), draw_buffers);
 
     check_fbo_status();
 }
@@ -134,6 +150,16 @@ GLuint renderer::framebuffers::GFrameBuffer::get_normal_buffer_texture() const
 GLuint renderer::framebuffers::GFrameBuffer::get_albedospec_buffer_texture() const
 {
     return texture_albedospec_;
+}
+
+GLuint renderer::framebuffers::GFrameBuffer::get_orm_buffer_texture() const
+{
+    return texture_orm_;
+}
+
+GLuint renderer::framebuffers::GFrameBuffer::get_emissive_buffer_texture() const
+{
+    return texture_emissive_;
 }
 
 GLuint renderer::framebuffers::GFrameBuffer::get_depth_map_texture() const

@@ -18,6 +18,8 @@ namespace renderer
             GLuint get_position_buffer_texture() const;
             GLuint get_normal_buffer_texture() const;
             GLuint get_albedospec_buffer_texture() const;
+            GLuint get_orm_buffer_texture() const;
+            GLuint get_emissive_buffer_texture() const;
             GLuint get_depth_map_texture() const;
             void rescale(GLsizei width, GLsizei height);
             void bind() const;
@@ -37,6 +39,8 @@ namespace renderer
             GLuint texture_position_;
             GLuint texture_normal_;
             GLuint texture_albedospec_;
+            GLuint texture_orm_;
+            GLuint texture_emissive_;
             GLuint depth_buffer_;
 
             GLsizei width_;

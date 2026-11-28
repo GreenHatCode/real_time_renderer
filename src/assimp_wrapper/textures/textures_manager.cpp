@@ -56,14 +56,14 @@ std::shared_ptr<Texture2D> TexturesManager::load_embedded_texture(const aiTextur
             int levels = 1 + static_cast<int>(std::floor(std::log2(std::max(width, height))));
             glTextureStorage2D(texture_id, levels, formats.internal_format, width, height);
             glTextureSubImage2D(texture_id, 0, 0, 0, width, height, formats.format, GL_UNSIGNED_BYTE, data);
-            spdlog::debug("Loaded uncompressed texture: format={}, internal_format={}", static_cast<int>(formats.format), static_cast<int>(formats.internal_format));
+            spdlog::debug("Loaded uncompressed texture: format={}, internal_format={}", gl_format_to_c_str(formats.format), gl_format_to_c_str(formats.internal_format));
             stbi_image_free(data);
 
         } else { // raw pixel data
             int levels = 1 + static_cast<int>(std::floor(std::log2(std::max(texture_ptr->mWidth, texture_ptr->mHeight))));
             glTextureStorage2D(texture_id, levels, GL_RGBA8, texture_ptr->mWidth, texture_ptr->mHeight);
             glTextureSubImage2D(texture_id, 0, 0, 0, texture_ptr->mWidth, texture_ptr->mHeight, GL_RGBA, GL_UNSIGNED_BYTE, texture_ptr->pcData);
-            spdlog::debug("Loaded uncompressed texture: format={}, internal_format={}", static_cast<int>(GL_RGBA), static_cast<int>(GL_RGBA8));
+            spdlog::debug("Loaded uncompressed texture: format={}, internal_format={}", gl_format_to_c_str(GL_RGBA), gl_format_to_c_str(GL_RGBA8));
         }
 
         glGenerateTextureMipmap(texture_id);
@@ -111,7 +111,7 @@ std::shared_ptr<Texture2D> TexturesManager::load_file_texture(const std::filesys
 
         file_textures_.emplace(std::pair(file, is_srgb), loaded_texture_ptr);   
         spdlog::debug("Loaded file texture: file={} format={}, internal_format={}", 
-            static_cast<int>(formats.format), static_cast<int>(formats.internal_format), file.c_str());     
+            gl_format_to_c_str(formats.format), gl_format_to_c_str(formats.internal_format), file.c_str());     
         return loaded_texture_ptr;
     }
 }
@@ -137,7 +137,7 @@ std::shared_ptr<Texture2D> TexturesManager::generate_fallback_texture(const aiTe
         return std::make_shared<Texture2D>(Texture2D::create_solid_color(type, 0, 0, 0, 255, true)); // black (no specular highlights)
         
     case aiTextureType::aiTextureType_NORMALS:
-        return std::make_shared<Texture2D>(Texture2D::create_solid_color(type, 128, 128, 255, 255, true));  // flat normal (0,0,1)
+        return std::make_shared<Texture2D>(Texture2D::create_solid_color(type, 128, 128, 255, 255, true));  // flat normal (0.5, 0.5, 1.0)
                 
     case aiTextureType::aiTextureType_HEIGHT:
         return std::make_shared<Texture2D>(Texture2D::create_solid_color(type, 128, 128, 128, 255, true));   // mid-gray (neutral height)
@@ -170,22 +170,4 @@ std::filesystem::path TexturesManager::make_texture_path(const std::filesystem::
         path.erase(0, 2);
 
     return (directory / path).lexically_normal();
-}
-
-TexturesManager::gl_texture_formats TexturesManager::select_gl_formats(int components_number, bool is_srgb)
-{
-    switch (components_number) {
-    case 1:
-        // single-channel data maps (AO, height, roughness) are always linear
-        return { GL_RED, GL_R8 };
-    case 2:
-        return { GL_RG, GL_RG8 };
-    case 3:
-        return { GL_RGB, is_srgb ? GL_SRGB8 : GL_RGB8 };
-    case 4:
-        return { GL_RGBA, is_srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8 };
-    default:
-        spdlog::error("Unsupported component count: {}", components_number);
-        throw std::runtime_error("Unsupported texture component count");
-    }
 }

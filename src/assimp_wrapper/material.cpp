@@ -37,8 +37,6 @@ bool assimp_wrapper::Material::is_double_sided() const
 
 void Material::bind(Shader& shader) const {
 
-    shader.set_uniform("u_base_color", properties_.base_color);
-
     // TODO:add material struct to shaders
     shader.set_uniform("texture_albedo", bind_texture_units::ALBEDO_TEXTURE_TEXTURE_UNIT);
     shader.set_uniform("texture_normal", bind_texture_units::NORMAL_TEXTURE_TEXTURE_UNIT);
@@ -51,10 +49,10 @@ void Material::bind(Shader& shader) const {
     shader.set_uniform("material.base_color", properties_.base_color);
     shader.set_uniform("material.emissive_color", properties_.emissive_color);
     shader.set_uniform("material.metallic_factor", properties_.metallic_factor);
-    shader.set_uniform("material.roughness_factor", properties_.metallic_factor);
+    shader.set_uniform("material.roughness_factor", properties_.roughness_factor);
     shader.set_uniform("material.ao_strength", properties_.ao_strength);
     shader.set_uniform("material.alpha_cutoff", properties_.alpha_cutoff);
-    shader.set_uniform("material.apha_mask", properties_.alpha_mask);
+    shader.set_uniform("material.alpha_mask", properties_.alpha_mask);
 
 
     if (albedo_texture_) glBindTextureUnit(bind_texture_units::ALBEDO_TEXTURE_TEXTURE_UNIT, albedo_texture_->id());

@@ -36,7 +36,43 @@ namespace assimp_wrapper {
         std::shared_ptr<Texture2D> generate_fallback_texture(const aiTextureType type);
         bool starts_with(const std::string& str, const std::string& prefix);
         std::filesystem::path make_texture_path(const std::filesystem::path& directory, aiString const& texture_file);
-        gl_texture_formats select_gl_formats(int components_number, bool is_srgb);
+        
+        inline static gl_texture_formats select_gl_formats(int components_number, bool is_srgb) {
+            switch (components_number) {
+            case 1:
+                // single-channel data maps (AO, height, roughness) are always linear
+                return { GL_RED, GL_R8 };
+            case 2:
+                return { GL_RG, GL_RG8 };
+            case 3:
+                return { GL_RGB, is_srgb ? GL_SRGB8 : GL_RGB8 };
+            case 4:
+                return { GL_RGBA, is_srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8 };
+            default:
+                spdlog::error("Unsupported component count: {}", components_number);
+                throw std::runtime_error("Unsupported texture component count");
+            }
+        }
+
+        inline static const char* const gl_format_to_c_str(GLenum format) {
+            switch (format)
+            {
+            case GL_RED: return "GL_RED";
+            case GL_R8: return "GL_R8";
+            case GL_RG: return "GL_RG";
+            case GL_RG8: return "GL_RG8";
+            case GL_RGB: return "GL_RGB";
+            case GL_SRGB8: return "GL_SRGB8";
+            case GL_RGB8: return "GL_RGB8";
+            case GL_RGBA: return "GL_RGBA";
+            case GL_SRGB8_ALPHA8: return "GL_SRGB8_ALPHA8";
+            case GL_RGBA8: return "GL_RGBA8";
+            default:
+                spdlog::error("Unknown gl format to convert: {}", static_cast<int>(format));
+                assert(false);
+                return "unknown format";
+            }
+        }
 
         inline static std::string types_vector_to_str(const std::vector<aiTextureType>& types) {
             std::ostringstream ss;

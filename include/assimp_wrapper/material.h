@@ -34,7 +34,7 @@ namespace assimp_wrapper {
     /*
         struct in GLSL
         
-        uniform Material {
+        struct Material {
             vec4 base_color;
             vec3 emissive_color;
             float metallic_factor;
@@ -43,6 +43,8 @@ namespace assimp_wrapper {
             float alpha_cutoff;
             int alpha_mask;    
         };
+        
+        uniform Material material;
 
     */
     public:
