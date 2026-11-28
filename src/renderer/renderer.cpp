@@ -64,6 +64,8 @@ void Renderer::bind_global_textures()
     glBindTextureUnit(bind_texture_units::FRAG_COORDS_TEXTURE_UNIT, g_buffer_.get_position_buffer_texture());
     glBindTextureUnit(bind_texture_units::FRAG_NORMAL_TEXTURE_UNIT, g_buffer_.get_normal_buffer_texture());
     glBindTextureUnit(bind_texture_units::FRAG_COLOR_TEXTURE_UNIT, g_buffer_.get_albedospec_buffer_texture());
+    glBindTextureUnit(bind_texture_units::FRAG_ORM_TEXTURE_UNIT, g_buffer_.get_orm_buffer_texture());
+    glBindTextureUnit(bind_texture_units::FRAG_EMISSIVE_TEXTURE_UNIT, g_buffer_.get_emissive_buffer_texture());
     glBindTextureUnit(bind_texture_units::DEPTH_BUFFER_TEXTURE_UNIT, g_buffer_.get_depth_map_texture());
     glBindTextureUnit(bind_texture_units::AMBIENT_OCCLUSION_TEXTURE_UNIT, ssao_processor_.get_ssao_oclusion_texture());
 }
@@ -127,10 +129,10 @@ void renderer::Renderer::build_rendering_queues()
 
     for (const auto &obj : scene_->get_model_objects())
     {
-        // if (obj->is_selected()) {
-        //     forward_render_render_queue_.emplace_back(RenderQueueObject{.obj_ptr=obj, .distance_to_viewer=0.0f, .draw_mode=assimp_wrapper::DEFAULT_DRAW_MODE});
-        //     continue;
-        // }
+        if (true) {
+            forward_render_render_queue_.emplace_back(RenderQueueObject{.obj_ptr=obj, .distance_to_viewer=0.0f, .draw_mode=assimp_wrapper::DEFAULT_DRAW_MODE});
+            continue;
+        }
 
         switch (obj->model_type())
         {
@@ -257,12 +259,13 @@ void renderer::Renderer::do_forward_path_render()
     g_buffer_.blit_depth_to_framebuffer(framebuffer_width_, framebuffer_height_, fbo_id);
    
     // render lights
+    // glDepthMask(GL_FALSE);
     for (auto&& obj : forward_render_render_queue_) {
         
-        if (obj.obj_ptr->is_selected()) {
-            render_scene_object_with_outline(obj); 
-            continue;
-        }
+        // if (obj.obj_ptr->is_selected()) {
+        //     render_scene_object_with_outline(obj); 
+        //     continue;
+        // }
 
         use_shader(obj.obj_ptr->get_shader());
         obj.obj_ptr->render(obj.draw_mode, false);
@@ -270,6 +273,7 @@ void renderer::Renderer::do_forward_path_render()
     }
 
     render_transparent_scene_objects();
+    // glDepthMask(GL_TRUE);
 }
 
 void Renderer::render_opaque_scene_objects()

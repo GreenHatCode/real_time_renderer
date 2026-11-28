@@ -273,8 +273,8 @@ void App::load_sources_debug()
 
 #if 1
     // imgui_window_->add_light("s1", scene::lights::LightType::SPOT_LIGHT);
-    // imgui_window_->add_light("p1", scene::lights::LightType::POINT_LIGHT, glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 20.0f, 0.0f));
-    imgui_window_->add_light("dir1",  scene::lights::LightType::DIRECTIONAL_LIGHT, glm::vec3( 0.25f, -0.75f,  0.0f), glm::vec3(0.0f));
+    imgui_window_->add_light("p1", scene::lights::LightType::POINT_LIGHT, glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 20.0f, 20.0f));
+    // imgui_window_->add_light("dir1",  scene::lights::LightType::DIRECTIONAL_LIGHT, glm::vec3( 0.25f, -0.75f,  0.0f), glm::vec3(0.0f));
 #else
     imgui_window_->add_light("dir1",  scene::lights::LightType::DIRECTIONAL_LIGHT, glm::vec3( 1.0f, -1.0f,  0.0f), glm::vec3(0.0f));
     imgui_window_->add_light("dir2",  scene::lights::LightType::DIRECTIONAL_LIGHT, glm::vec3( 0.8f, -1.0f,  0.6f), glm::vec3(0.0f));

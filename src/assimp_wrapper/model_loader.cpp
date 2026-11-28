@@ -167,7 +167,7 @@ void ModelLoader::load_materials(const std::filesystem::path &path, const aiScen
         material_properties.base_color = glm::vec4(base_color.r, base_color.g, base_color.b, base_color.a);
 
         auto albedo = manager.load_material_texture(
-            material_ptr, {aiTextureType_BASE_COLOR, aiTextureType_DIFFUSE}, false);
+            material_ptr, {aiTextureType_BASE_COLOR, aiTextureType_DIFFUSE}, true);
         auto normal = manager.load_material_texture(
             material_ptr, {aiTextureType_NORMALS, aiTextureType_HEIGHT}, false);
         auto metallic = manager.load_material_texture(material_ptr, {aiTextureType_METALNESS}, false);

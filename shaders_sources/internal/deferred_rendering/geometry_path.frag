@@ -24,6 +24,8 @@ struct Material {
     float ao_strength;
     float alpha_cutoff;
     int alpha_mask;    
+    int is_transparent;
+    float transmission_factor;
 };
 
 uniform Material material;
@@ -42,10 +44,10 @@ void main() {
     }
 
     vec3 tangent_normal = texture(texture_normal, vs_out.tex_coords).rgb * 2.0 - 1.0;
-    vec3 world_normal = vec3(vs_out.tbn_mat * tangent_normal);
+    vec3 world_normal = normalize(vs_out.tbn_mat * tangent_normal);
 
-    float metallic = texture(texture_metallic, vs_out.tex_coords).r * material.metallic_factor;
-    float roughness = texture(texture_roughness, vs_out.tex_coords).r * material.roughness_factor;
+    float metallic = texture(texture_metallic, vs_out.tex_coords).b * material.metallic_factor;
+    float roughness = texture(texture_roughness, vs_out.tex_coords).g * material.roughness_factor;
     
     float raw_ao = texture(texture_ao, vs_out.tex_coords).r;
     float ao = mix(1.0, raw_ao, material.ao_strength);
