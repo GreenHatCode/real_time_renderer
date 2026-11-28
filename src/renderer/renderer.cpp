@@ -129,7 +129,7 @@ void renderer::Renderer::build_rendering_queues()
 
     for (const auto &obj : scene_->get_model_objects())
     {
-        if (true) {
+        if (obj->is_selected()) {
             forward_render_render_queue_.emplace_back(RenderQueueObject{.obj_ptr=obj, .distance_to_viewer=0.0f, .draw_mode=assimp_wrapper::DEFAULT_DRAW_MODE});
             continue;
         }

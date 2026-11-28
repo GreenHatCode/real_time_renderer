@@ -13,11 +13,10 @@ void ModelLoader::process_node(aiNode *node, const aiScene *scene, uint32_t tran
     {
         uint32_t mesh_idx = node->mMeshes[i];
 
-        aiMesh *mesh = scene->mMeshes[mesh_idx];
-        bool transparent = materials_[mesh->mMaterialIndex].get_opacity() < Material::OPAQUE_MESH_MATERIAL_OPACITY;
-        
+        aiMesh *mesh = scene->mMeshes[mesh_idx];        
         model_node_t new_node{.mesh_idx=mesh_idx, .material_idx=mesh->mMaterialIndex, .transform_mat_idx=transformation_mat_idx};
-        if (transparent) transparent_nodes_.push_back(new_node);
+        
+        if (materials_[mesh->mMaterialIndex].is_transparent()) transparent_nodes_.push_back(new_node);
         else opaque_nodes_.push_back(new_node);
     }
 }
