@@ -1,12 +1,5 @@
 #version 460 core
 
-
-layout (location = 0) out vec4 gPosition;
-layout (location = 1) out vec4 gNormal;
-layout (location = 2) out vec4 gAlbedoSpec;
-layout (location = 3) out vec4 gORM; // R = AO, G = Roughness, B = Metallic
-layout (location = 4) out vec4 gEmissive;
-
 in VSOut {
     vec3 normal;
     vec3 frag_pos;
@@ -14,8 +7,6 @@ in VSOut {
     mat3 tbn_mat;
 } vs_out;
 
-
-// textures
 struct Material {
     vec4 base_color;
     vec3 emissive_color;
@@ -28,7 +19,15 @@ struct Material {
     float transmission_factor;
 };
 
+layout (location = 0) out vec4 gPosition;
+layout (location = 1) out vec4 gNormal;
+layout (location = 2) out vec4 gAlbedoSpec;
+layout (location = 3) out vec4 gORM; // R = AO, G = Roughness, B = Metallic
+layout (location = 4) out vec4 gEmissive;
+
 uniform Material material;
+
+// textures
 layout (binding = 8) uniform sampler2D texture_albedo;
 layout (binding = 9) uniform sampler2D texture_normal;
 layout (binding = 10) uniform sampler2D texture_metallic;
@@ -56,7 +55,7 @@ void main() {
 
     gPosition = vec4(vs_out.frag_pos, 1.0);
     gNormal = vec4(world_normal, 1.0);
-    gAlbedoSpec = vec4(albedo.rgb, 1.0);
+    gAlbedoSpec = albedo;
     gORM = vec4(ao, clamp(roughness, 0.04, 1.0), metallic, 1.0);
     gEmissive = vec4(emissive, 1.0);
 
