@@ -130,20 +130,27 @@ float geometry_smith(vec3 normal, vec3 view_dir, vec3 light_dir, float roughness
     return ggx1 * ggx2;
 }
 
+float visibility_smith_ggx_correlated(float normal_dot_view, float normal_dot_light, float roughness) {
+    float a2 = roughness * roughness * roughness * roughness;
+    float GGXV = normal_dot_light * sqrt(normal_dot_view * normal_dot_view * (1.0 - a2) + a2);
+    float GGXL = normal_dot_view * sqrt(normal_dot_light * normal_dot_light * (1.0 - a2) + a2);
+    return 0.5 / max(GGXV + GGXL, 1e-5);
+}
+
 vec3 fresnel_schlick(float cos_theta, vec3 f0) {
     return f0 + (1.0 - f0) * pow(clamp(1.0 - cos_theta, 0.0, 1.0), 5.0);
 }
 
 vec3 crook_torrance_brdf(PBRParams params, vec3 normal, vec3 half_way, vec3 view_dir, vec3 light_dir) {
-    float NDF = distribution_ggx(normal, half_way, params.roughness);   
-    float G = geometry_smith(normal, view_dir, light_dir, params.roughness);      
-    vec3 F = fresnel_schlick(max(dot(half_way, view_dir), 0.0), params.f0);
-        
-    vec3 numerator = NDF * G * F; 
-    float denominator = 4.0 * max(dot(normal, view_dir), 0.0) * max(dot(normal, light_dir), 0.0) + 0.0001; // + 0.0001 to prevent division by zero
-    vec3 specular = numerator / denominator;
 
-    return specular;
+    float normal_dot_view = max(dot(normal, view_dir), 0.0);
+    float normal_dot_light = max(dot(normal, light_dir), 0.0);
+
+    float NDF = distribution_ggx(normal, half_way, params.roughness);   
+    float V = visibility_smith_ggx_correlated(normal_dot_view, normal_dot_light, params.roughness);      
+    vec3 F = fresnel_schlick(max(dot(half_way, view_dir), 0.0), params.f0);
+
+    return NDF * V * F; // specular
 }
 
 vec3 calculate_diffuse(PBRParams params, vec3 half_way, vec3 view_dir) {
@@ -156,6 +163,25 @@ vec3 calculate_diffuse(PBRParams params, vec3 half_way, vec3 view_dir) {
     vec3 diffuse = kD * params.albedo / PI;
 
     return diffuse;
+}
+
+vec3 pbr_neutral_tone_mapping(vec3 color) {
+    const float START_COMPRESSION = 0.8 - 0.04;
+    const float DESATURATION = 0.15;
+
+    float x = min(color.r, min(color.g, color.b));
+    float offset = x < 0.08 ? x - 6.25 * x * x : 0.04;
+    color -= offset;
+
+    float peak = max(color.r, max(color.g, color.b));
+    if (peak < START_COMPRESSION) return color;
+
+    const float d = 1.0 - START_COMPRESSION;
+    float new_peak = 1.0 - d * d / (peak + d - START_COMPRESSION);
+    color *= new_peak / peak;
+
+    float g = 1.0 - 1.0 / (DESATURATION * (peak - new_peak) + 1.0);
+    return mix(color, vec3(new_peak), g);
 }
 
 PBRReturn pbr_dir_lights_radiance(PBRParams params, vec3 view_dir, vec3 normal) {
@@ -283,9 +309,6 @@ PBRReturn pbr_spot_lights_radiance(PBRParams params, vec3 view_dir, vec3 normal,
 
     return result;
 }
-
-
-
 ///////////////////////////////////////////////////////////////////
 
 void main() {
@@ -338,12 +361,7 @@ void main() {
     float final_alpha = clamp(surface_alpha + fresnel_alpha + length(result_impact.total_specular), 0.0, 1.0);
     vec3 color = (result_impact.total_diffuse + ambient) * surface_alpha + result_impact.total_specular + env_reflection + params.emissive;
 
-
-
-    // HDR tonemapping
-    color = color / (color + vec3(1.0));
-    color = pow(color, vec3(1.0/2.2)); // TODO: maybe remove, but scene looks a lot more dark without it
+    color = pbr_neutral_tone_mapping(color);
     FragColor = vec4(color, final_alpha);
-
 }
 
