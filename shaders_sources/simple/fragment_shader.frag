@@ -49,9 +49,28 @@ struct GPUSpotLight {
     mat4 light_space_matrix; // light's projection_mat * view_mat
 };
 
+struct PBRReturn {
+    vec3 radiance;
+    vec3 total_diffuse;
+    vec3 total_specular;
+};
+
+struct PBRParams {
+    vec3 f0;
+    vec3 albedo;
+    float metallic;
+    float roughness;
+    float ao;
+    vec3 emissive;
+};
+
 const int MAX_LIGHTS_PER_TYPE = 10;
 const float DEFAULT_AMBIENT = 0.1;
 const float PI = 3.14159265359;
+const vec3 DIA_ELECTRIC_F0 = vec3(0.04);
+const float MIN_ROUGHNESS = 0.04;
+const float MAX_ROUGHNESS = 1.0;
+const vec3 ENV_REFLECTION_PRESCALER = vec3(0.25);
 
 layout(std140, binding = 0) uniform FrameData {
     mat4 view_mat;
@@ -67,10 +86,6 @@ layout(std140, binding = 1) uniform LightsData {
 };
 
 uniform Material material;
-// shadow mapping
-layout (binding = 0) uniform sampler2DArray u_directional_lights_shadow_map_array;
-layout (binding = 1) uniform sampler2DArray u_spot_lights_shadow_map_array; 
-layout (binding = 2) uniform samplerCubeArray u_point_lights_shadow_map_array; 
 
 // textures
 layout (binding = 8) uniform sampler2D texture_albedo;
@@ -79,147 +94,6 @@ layout (binding = 10) uniform sampler2D texture_metallic;
 layout (binding = 11) uniform sampler2D texture_roughness;
 layout (binding = 12) uniform sampler2D texture_ao;
 layout (binding = 13) uniform sampler2D texture_emissive;
-
-float calculate_shadow(
-    sampler2DArray depth_map, 
-    vec4 frag_pos_light_space, 
-    uint layer, 
-    vec3 light_dir, 
-    vec3 frag_normal
-)
-{
-    vec3 ndc_coords = frag_pos_light_space.xyz / frag_pos_light_space.w;
-    ndc_coords = ndc_coords * 0.5 + 0.5;
-    
-    if (ndc_coords.z > 1.0 || ndc_coords.x < 0.0 || ndc_coords.x > 1.0 || ndc_coords.y < 0.0 || ndc_coords.y > 1.0) {
-        return 0.0;
-    }
-
-    float closest_depth = texture(depth_map, vec3(ndc_coords.xy, layer)).r;
-    float curr_depth = ndc_coords.z;
-
-    float bias = max(0.005 * (1.0 - dot(frag_normal, light_dir)), 0.0005);
-    bias *= max((1.0 - curr_depth) * 5.0, 0.001);
-    
-    return curr_depth - bias > closest_depth ? 1.0 : 0.0;
-}
-
-float calculate_point_light_shadow(
-    samplerCubeArray depth_map, 
-    vec3 frag_pos, 
-    uint layer, 
-    vec3 light_pos, 
-    float far_plane,
-    vec3 frag_normal
-)
-{
-    vec3 frag_to_light = frag_pos - light_pos;
-    float closest_depth = texture(depth_map, vec4(frag_to_light, layer)).r;
-    closest_depth *= far_plane;
-
-    float curr_depth = length(frag_to_light);
-
-    float bias = max(0.051 * (1.0 - dot(frag_normal, normalize(frag_to_light))), 0.005);
-    return curr_depth - bias > closest_depth ? 1.0 : 0.0;
-}
-
-
-
-vec3 process_directional_lights(vec3 unit_normal, vec3 view_dir, vec3 frag_pos, vec3 diffuse_color) {
-    vec3 diffuse = vec3(0.0);
-
-    for (uint i = 0; i < light_counts.x; ++i) {
-        vec3 l_direction = dir_lights[i].direction.xyz;
-        vec3 l_color = dir_lights[i].color.xyz;
-
-        vec4 frag_pos_light_space = dir_lights[i].light_space_matrix * vec4(frag_pos, 1.0);
-        float shadow = calculate_shadow(
-            u_directional_lights_shadow_map_array, frag_pos_light_space, i, l_direction, unit_normal
-        );
-
-        float diff = max(dot(unit_normal, -l_direction), 0.0);
-        diffuse += diff * l_color * (1.0 - shadow) * diffuse_color;
-    }
-    
-    return diffuse;
-}
-
-vec3 process_point_lights(vec3 unit_normal, vec3 view_dir, vec3 frag_pos, vec3 diffuse_color) {
-    vec3 diffuse = vec3(0.0);
-    vec3 specular = vec3(0.0);
-
-    for (uint i = 0; i < light_counts.y; ++i) {
-
-        vec3 l_position = point_lights[i].position.xyz;
-        float l_far_plane = point_lights[i].specular.w;
-        float l_constant = point_lights[i].position.w;
-        float l_linear = point_lights[i].ambient.w;
-        float l_quadratic = point_lights[i].diffuse.w;
-        vec3 l_diffuse = point_lights[i].diffuse.xyz;
-        vec3 l_specular = point_lights[i].specular.xyz;
-        vec3 l_color = point_lights[i].color.xyz;
-
-        vec3 light_dir = normalize(l_position - frag_pos);
-        float shadow = calculate_point_light_shadow(
-            u_point_lights_shadow_map_array, frag_pos, i, l_position, l_far_plane, unit_normal
-        );
-
-        float diff = max(dot(unit_normal, light_dir), 0.0);
-        vec3 reflect_dir = reflect(-light_dir, unit_normal);
-        float spec = pow(max(dot(view_dir, reflect_dir), 0.0), 64);
-
-        float distance = length(l_position - frag_pos);
-        float attenuation = 1.0 / (l_constant  + l_linear * distance + l_quadratic * pow(distance, 2));
-
-        diffuse += l_diffuse * l_color * diff * attenuation * (1.0 - shadow) * diffuse_color;
-        specular += l_specular * l_color * spec * attenuation * (1.0 - shadow) * diffuse_color; // todo: maybe use specular map if possible
-    }
-
-    return diffuse + specular;
-}
-
-vec3 process_spot_lights(vec3 unit_normal, vec3 view_dir, vec3 frag_pos, vec3 diffuse_color) {
-    vec3 diffuse = vec3(0.0);
-    vec3 specular = vec3(0.0);
-
-    for (uint i = 0; i < light_counts.z; ++i) {
-
-        vec3 l_position = spot_lights[i].position.xyz;
-        vec3 l_direction = spot_lights[i].direction.xyz;
-        float l_cut_off = spot_lights[i].position.w;
-        float l_outer_cut_off = spot_lights[i].direction.w;
-        float l_constant = spot_lights[i].ambient.w;
-        float l_linear = spot_lights[i].diffuse.w;
-        float l_quadratic = spot_lights[i].specular.w;
-        vec3 l_diffuse = spot_lights[i].diffuse.xyz;
-        vec3 l_specular = spot_lights[i].specular.xyz;
-        vec3 l_color = spot_lights[i].color.xyz;
-
-        vec4 frag_pos_light_space = spot_lights[i].light_space_matrix * vec4(frag_pos, 1.0);
-        vec3 light_dir = normalize(l_position - frag_pos); // direction of the light ray, not spot light itself
-        float shadow = calculate_shadow(
-            u_spot_lights_shadow_map_array, frag_pos_light_space, i, -light_dir, unit_normal
-        );
-
-        float diff = max(dot(unit_normal, light_dir), 0.0); 
-        vec3 reflect_dir = reflect(-light_dir, unit_normal);
-        float spec = pow(max(dot(view_dir, reflect_dir), 0.0), 64);
-
-        float theta = dot(light_dir, -l_direction);
-        float epsilon = l_cut_off - l_outer_cut_off;
-        float intensity = clamp((theta - l_outer_cut_off) / epsilon, 0.0, 1.0);
-        diff *= intensity;
-        spec *= intensity;
-
-        float distance = length(l_position - frag_pos);
-        float attenuation = 1.0 / (l_constant  + l_linear * distance + l_quadratic * pow(distance, 2));
-
-        diffuse += l_diffuse * l_color * diff * attenuation * (1.0 - shadow) * diffuse_color;
-        specular += l_specular * l_color * spec * attenuation * (1.0 - shadow) * diffuse_color;
-    }
-
-    return diffuse + specular;
-}
 
 ///////////////////////////////////////////////////////////////////
 //                          PBR functions
@@ -260,121 +134,228 @@ vec3 fresnel_schlick(float cos_theta, vec3 f0) {
     return f0 + (1.0 - f0) * pow(clamp(1.0 - cos_theta, 0.0, 1.0), 5.0);
 }
 
+vec3 crook_torrance_brdf(PBRParams params, vec3 normal, vec3 half_way, vec3 view_dir, vec3 light_dir) {
+    float NDF = distribution_ggx(normal, half_way, params.roughness);   
+    float G = geometry_smith(normal, view_dir, light_dir, params.roughness);      
+    vec3 F = fresnel_schlick(max(dot(half_way, view_dir), 0.0), params.f0);
+        
+    vec3 numerator = NDF * G * F; 
+    float denominator = 4.0 * max(dot(normal, view_dir), 0.0) * max(dot(normal, light_dir), 0.0) + 0.0001; // + 0.0001 to prevent division by zero
+    vec3 specular = numerator / denominator;
+
+    return specular;
+}
+
+PBRReturn pbr_dir_lights_radiance(PBRParams params, vec3 view_dir, vec3 normal) {
+
+    PBRReturn result;
+    result.radiance = vec3(0.0);
+    result.total_diffuse = vec3(0.0);
+    result.total_specular = vec3(0.0);
+
+    for (uint i = 0; i < light_counts.x; ++i) {
+
+        // retrive light's parameters from packed UBO's data
+        vec3 l_direction = dir_lights[i].direction.xyz;
+        vec3 l_color = dir_lights[i].color.xyz;
+
+
+        // calculate per-light parameters
+        vec3 light_dir = -l_direction;
+        vec3 half_way = normalize(view_dir + light_dir);
+        vec3 radiance = l_color;
+
+        vec3 specular = crook_torrance_brdf(params, normal, half_way, view_dir, light_dir);
+        
+        // kS is equal to Fresnel
+        // according to energy conservation kS + kD = 1.0
+        vec3 kD = vec3(1.0) - fresnel_schlick(max(dot(half_way, view_dir), 0.0), params.f0);
+        // multiply kD by the inverse metalness such that only non-metals 
+        // have diffuse lighting, or a linear blend if partly metal (pure metals have no diffuse light)
+        kD *= 1.0 - params.metallic;	  
+        vec3 diffuse = kD * params.albedo / PI;
+
+        // general light's impact prescaler     
+        // (light's impact always depends on angle between light ray and surface)
+        float normal_dot_light = max(dot(normal, light_dir), 0.0);        
+        result.radiance += (diffuse + specular) * radiance * normal_dot_light;  // note that we already multiplied the BRDF by the Fresnel (kS) so we won't multiply by kS again
+    
+        // glass render
+        result.total_diffuse  += diffuse * radiance * normal_dot_light;
+        result.total_specular += specular * radiance * normal_dot_light;
+    }
+
+    return result;
+}
+
+PBRReturn pbr_point_lights_radiance(PBRParams params, vec3 view_dir, vec3 normal, vec3 frag_pos) {
+
+    PBRReturn result;
+    result.radiance = vec3(0.0);
+    result.total_diffuse = vec3(0.0);
+    result.total_specular = vec3(0.0);
+
+    for (uint i = 0; i < light_counts.y; ++i) {
+
+        // retrive light's parameters from packed UBO's data
+        vec3 l_position = point_lights[i].position.xyz;
+        float l_far_plane = point_lights[i].specular.w;
+        float l_constant = point_lights[i].position.w;
+        float l_linear = point_lights[i].ambient.w;
+        float l_quadratic = point_lights[i].diffuse.w;
+        vec3 l_diffuse = point_lights[i].diffuse.xyz;
+        vec3 l_specular = point_lights[i].specular.xyz;
+        vec3 l_color = point_lights[i].color.xyz;
+
+
+        // calculate per-light radiance
+        vec3 light_dir = normalize(l_position - frag_pos);
+        vec3 half_way = normalize(view_dir + light_dir);
+
+        float distance = length(l_position - frag_pos);
+        float attenuation = 1.0 / (l_constant  + l_linear * distance + l_quadratic * pow(distance, 2));
+        vec3 radiance = l_color * attenuation;
+
+        vec3 specular = crook_torrance_brdf(params, normal, half_way, view_dir, light_dir);
+        
+        // kS is equal to Fresnel
+        // according to energy conservation kS + kD = 1.0
+        vec3 kD = vec3(1.0) - fresnel_schlick(max(dot(half_way, view_dir), 0.0), params.f0);
+        // multiply kD by the inverse metalness such that only non-metals 
+        // have diffuse lighting, or a linear blend if partly metal (pure metals have no diffuse light)
+        kD *= 1.0 - params.metallic;	
+        vec3 diffuse = kD * params.albedo / PI;  
+
+        // general light's impact prescaler 
+        // (light's impact always depends on angle between light ray and surface)
+        float normal_dot_light = max(dot(normal, light_dir), 0.0);        
+        result.radiance += (diffuse + specular) * radiance * normal_dot_light;  // note that we already multiplied the BRDF by the Fresnel (kS) so we won't multiply by kS again
+    
+        // glass render
+        result.total_diffuse  += diffuse * radiance * normal_dot_light;
+        result.total_specular += specular * radiance * normal_dot_light;
+    }
+
+    return result;
+}
+
+PBRReturn pbr_spot_lights_radiance(PBRParams params, vec3 view_dir, vec3 normal, vec3 frag_pos) {
+
+    PBRReturn result;
+    result.radiance = vec3(0.0);
+    result.total_diffuse = vec3(0.0);
+    result.total_specular = vec3(0.0);
+
+    for (uint i = 0; i < light_counts.z; ++i) {
+
+        // retrive light's parameters from packed UBO's data
+        vec3 l_position = spot_lights[i].position.xyz;
+        vec3 l_direction = spot_lights[i].direction.xyz;
+        float l_cut_off = spot_lights[i].position.w;
+        float l_outer_cut_off = spot_lights[i].direction.w;
+        float l_constant = spot_lights[i].ambient.w;
+        float l_linear = spot_lights[i].diffuse.w;
+        float l_quadratic = spot_lights[i].specular.w;
+        vec3 l_color = spot_lights[i].color.xyz;
+
+
+        // calculate per-light radiance
+        vec3 light_dir = normalize(l_position - frag_pos);; // normalized on cpu side
+        vec3 half_way = normalize(view_dir + light_dir);
+
+        float distance = length(l_position - frag_pos);
+        float attenuation = 1.0 / (l_constant  + l_linear * distance + l_quadratic * pow(distance, 2));
+        vec3 radiance = l_color * attenuation;
+
+        float theta = dot(light_dir, -l_direction);
+        float epsilon = l_cut_off - l_outer_cut_off;
+        float intensity = clamp((theta - l_outer_cut_off) / epsilon, 0.0, 1.0);
+
+        vec3 specular = crook_torrance_brdf(params, normal, half_way, view_dir, light_dir);
+        
+        // kS is equal to Fresnel
+        // according to energy conservation kS + kD = 1.0
+        vec3 kD = vec3(1.0) - fresnel_schlick(max(dot(half_way, view_dir), 0.0), params.f0);;
+        // multiply kD by the inverse metalness such that only non-metals 
+        // have diffuse lighting, or a linear blend if partly metal (pure metals have no diffuse light)
+        kD *= 1.0 - params.metallic;	  
+        vec3 diffuse = (kD * params.albedo / PI) * intensity;
+
+        // general light's impact prescaler 
+        // (light's impact always depends on angle between light ray and surface)
+        float normal_dot_light = max(dot(normal, light_dir), 0.0);        
+        result.radiance += (diffuse + specular) * radiance * normal_dot_light;  // note that we already multiplied the BRDF by the Fresnel (kS) so we won't multiply by kS again
+    
+        // glass render
+        result.total_diffuse  += diffuse * radiance * normal_dot_light;
+        result.total_specular += specular * radiance * normal_dot_light;
+    }
+
+    return result;
+}
+
+
+
 ///////////////////////////////////////////////////////////////////
 
 void main() {
 
     // basic fragment properties
+    vec4 albedo_base = texture(texture_albedo, vs_out.tex_coords) * material.base_color;
     vec3 tangent_normal = texture(texture_normal, vs_out.tex_coords).rgb * 2.0 - 1.0;
     vec3 unit_normal = normalize(vs_out.tbn_mat * tangent_normal);
-    // vec4 frag_base_color = calculate_base_frag_color(); 
     vec3 view_dir = normalize(camera_pos.xyz - vs_out.frag_pos);
+
+    if (material.alpha_mask == 1 && albedo_base.a < material.alpha_cutoff) discard;
 
 
     // PBR material properties
-    vec4 albedo_base = texture(texture_albedo, vs_out.tex_coords) * material.base_color;
-    float metallic = texture(texture_metallic, vs_out.tex_coords).b * material.metallic_factor;
-    float roughness = texture(texture_roughness, vs_out.tex_coords).g * material.roughness_factor;
+    PBRParams params;
+    params.albedo = vec3(albedo_base);
+    params.metallic = texture(texture_metallic, vs_out.tex_coords).b * material.metallic_factor;
+    params.roughness = clamp(texture(texture_roughness, vs_out.tex_coords).g * material.roughness_factor, MIN_ROUGHNESS, MAX_ROUGHNESS); // clamping prevents distribution_ggx producing 0
     
     float raw_ao = texture(texture_ao, vs_out.tex_coords).r;
-    float ao = mix(1.0, raw_ao, material.ao_strength);
-    vec3 emissive = material.emissive_color * texture(texture_emissive, vs_out.tex_coords).rgb;
-
-
-    vec3 albedo = vec3(albedo_base);
+    params.ao = mix(1.0, raw_ao, material.ao_strength);
+    params.emissive = material.emissive_color * texture(texture_emissive, vs_out.tex_coords).rgb;
 
 
     // calculate reflectance at normal incidence; if dia-electric (like plastic) use F0 
     // of 0.04 and if it's a metal, use the albedo color as F0 (metallic workflow) 
-    vec3 F0 = vec3(0.04); 
-    F0 = mix(F0, albedo, metallic);
+    params.f0 = mix(DIA_ELECTRIC_F0, params.albedo, params.metallic);
 
+    // compute each light impact
+    PBRReturn dir_lights_impact = pbr_dir_lights_radiance(params, view_dir, unit_normal);
+    PBRReturn point_lights_impact = pbr_point_lights_radiance(params, view_dir, unit_normal, vs_out.frag_pos);
+    PBRReturn spot_lights_impact = pbr_spot_lights_radiance(params, view_dir, unit_normal, vs_out.frag_pos);
 
-    // glass rendering
-    vec3 total_diffuse  = vec3(0.0);
-    vec3 total_specular = vec3(0.0);
-    vec3 Lo = vec3(0.0); // TODO: implement shadow mapping and using all lights types
-    for (uint i = 0; i < light_counts.x; ++i) {
-
-        vec3 l_direction = dir_lights[i].direction.xyz;
-        vec3 l_color = dir_lights[i].color.xyz;
-
-
-
-        // calculate per-light radiance
-        vec3 light_dir = -l_direction;
-        vec3 half_way = normalize(view_dir + light_dir);
-        vec3 radiance = l_color;
-
-        // Cook-Torrance BRDF
-        float NDF = distribution_ggx(unit_normal, half_way, roughness);   
-        float G   = geometry_smith(unit_normal, view_dir, light_dir, roughness);      
-        vec3 F    = fresnel_schlick(max(dot(half_way, view_dir), 0.0), F0);
-           
-        vec3 numerator    = NDF * G * F; 
-        float denominator = 4.0 * max(dot(unit_normal, view_dir), 0.0) * max(dot(unit_normal, light_dir), 0.0) + 0.0001; // + 0.0001 to prevent divide by zero
-        vec3 specular = numerator / denominator;
-        
-        // kS is equal to Fresnel
-        vec3 kS = F;
-        // for energy conservation, the diffuse and specular light can't
-        // be above 1.0 (unless the surface emits light); to preserve this
-        // relationship the diffuse component (kD) should equal 1.0 - kS.
-        vec3 kD = vec3(1.0) - kS;
-        // multiply kD by the inverse metalness such that only non-metals 
-        // have diffuse lighting, or a linear blend if partly metal (pure metals
-        // have no diffuse light).
-        kD *= 1.0 - metallic;	  
-
-        // scale light by NdotL
-        float NdotL = max(dot(unit_normal, light_dir), 0.0);        
-
-        // add to outgoing radiance Lo
-        Lo += (kD * albedo / PI + specular) * radiance * NdotL;  // note that we already multiplied the BRDF by the Fresnel (kS) so we won't multiply by kS again
-    
-        // glass render
-        total_diffuse  += (kD * albedo / PI) * radiance * NdotL;
-        total_specular += specular * radiance * NdotL;
-    }
+    PBRReturn result_impact;
+    result_impact.radiance = dir_lights_impact.radiance + point_lights_impact.radiance + spot_lights_impact.radiance;
+    result_impact.total_diffuse = dir_lights_impact.total_diffuse + point_lights_impact.total_diffuse + spot_lights_impact.total_diffuse;
+    result_impact.total_specular = dir_lights_impact.total_specular + point_lights_impact.total_specular + spot_lights_impact.total_specular;
 
     // ambient lighting (note that the next IBL tutorial will replace 
     // this ambient lighting with environment lighting).
-    vec3 ambient = DEFAULT_AMBIENT * albedo * ao;
-    vec3 color = ambient + Lo;
-
-
+    vec3 ambient = DEFAULT_AMBIENT * params.albedo * params.ao;
+    vec3 color = ambient + result_impact.radiance;
 
     // glass rendering
     float surface_alpha = albedo_base.a * (1.0 - material.transmission_factor);
-    vec3 F = fresnel_schlick(max(dot(unit_normal, view_dir), 0.0), F0);
+    vec3 F = fresnel_schlick(max(dot(unit_normal, view_dir), 0.0), params.f0);
 
     // Subtle ambient environment reflection so grazing edges catch light instead of turning black
-    vec3 env_reflection = vec3(0.15) * F; 
+    vec3 env_reflection = ENV_REFLECTION_PRESCALER * F; // TODO: rewrite or on cubemap or more realistic system
+    float fresnel_alpha = max(F.r, max(F.g, F.b)) * 0.25 * material.transmission_factor; // keeping glass mostly transparent even at grazing angles
 
-    // Keep glass mostly transparent even at grazing angles (max ~0.25 Fresnel opacity)
-    float fresnel_alpha = max(F.r, max(F.g, F.b)) * 0.25 * material.transmission_factor;
-
-    float final_alpha = clamp(surface_alpha + fresnel_alpha + length(total_specular), 0.0, 1.0);
-    color = (total_diffuse + ambient) * surface_alpha + total_specular + env_reflection + emissive;
+    float final_alpha = clamp(surface_alpha + fresnel_alpha + length(result_impact.total_specular), 0.0, 1.0);
+    color = (result_impact.total_diffuse + ambient) * surface_alpha + result_impact.total_specular + env_reflection + params.emissive;
 
 
 
     // HDR tonemapping
-    // color = color / (color + vec3(1.0));
-    // color = pow(color, vec3(1.0/2.2)); // TODO: maybe remove, but scene looks a lot more dark without it
+    color = color / (color + vec3(1.0));
+    color = pow(color, vec3(1.0/2.2)); // TODO: maybe remove, but scene looks a lot more dark without it
     FragColor = vec4(color, final_alpha);
 
-
-
-
-
-
-    // vec3 direction_lights_color = process_directional_lights(unit_normal, view_dir, vs_out.frag_pos, frag_base_color);
-    // vec3 point_lights_color = process_point_lights(unit_normal, view_dir, vs_out.frag_pos, frag_base_color);
-    // vec3 spot_lights_color = process_spot_lights(unit_normal, view_dir, vs_out.frag_pos, frag_base_color);
-    // vec3 ambient_color = vec3(frag_base_color) * DEFAULT_AMBIENT;
-
-    // vec3 result = direction_lights_color + point_lights_color + spot_lights_color + ambient_color;  
-    // FragColor = vec4(result, frag_color.a);
 }
 
