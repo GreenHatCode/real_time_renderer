@@ -22,7 +22,7 @@ void SimpleProfiler::end_gpu_profiling_query()
     if (!available) {
         // if you receive available = false always, try to increase buffer size and stride. 
         // sometimes cpu is faster than gpu and reaches this code before gpu has finished query. 
-        spdlog::error("Faield to get gpu profiling query result, query_id={}", query_ids_ring_buffer_.strided_id());
+        spdlog::debug("ERROR: Faield to get gpu profiling query result, query_id={}", query_ids_ring_buffer_.strided_id());
         return;
     }
 

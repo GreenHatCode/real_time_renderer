@@ -56,8 +56,7 @@ bool assimp_wrapper::Material::is_transparent() const
 }
 
 void Material::bind(Shader& shader) const {
-
-    // TODO:add material struct to shaders
+    
     shader.set_uniform("texture_albedo", bind_texture_units::ALBEDO_TEXTURE_TEXTURE_UNIT);
     shader.set_uniform("texture_normal", bind_texture_units::NORMAL_TEXTURE_TEXTURE_UNIT);
     shader.set_uniform("texture_metallic", bind_texture_units::METALLIC_TEXTURE_TEXTURE_UNIT);
