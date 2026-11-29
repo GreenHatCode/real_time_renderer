@@ -102,7 +102,7 @@ float distribution_ggx(vec3 normal, vec3 halfway_dir, float roughness) {
     float a = roughness * roughness;
     float a2 = a*a;
     float normal_dot_halfway = max(dot(normal, halfway_dir), 0.0);
-    float normal_dot_halfway2 = pow(normal_dot_halfway, 2);
+    float normal_dot_halfway2 = normal_dot_halfway * normal_dot_halfway;
 
     float nom   = a2;
     float denom = (normal_dot_halfway2 * (a2 - 1.0) + 1.0);
@@ -146,6 +146,18 @@ vec3 crook_torrance_brdf(PBRParams params, vec3 normal, vec3 half_way, vec3 view
     return specular;
 }
 
+vec3 calculate_diffuse(PBRParams params, vec3 half_way, vec3 view_dir) {
+    // kS is equal to Fresnel
+    // according to energy conservation kS + kD = 1.0
+    vec3 kD = vec3(1.0) - fresnel_schlick(max(dot(half_way, view_dir), 0.0), params.f0);
+    // multiply kD by the inverse metalness such that only non-metals 
+    // have diffuse lighting, or a linear blend if partly metal (pure metals have no diffuse light)
+    kD *= 1.0 - params.metallic;	  
+    vec3 diffuse = kD * params.albedo / PI;
+
+    return diffuse;
+}
+
 PBRReturn pbr_dir_lights_radiance(PBRParams params, vec3 view_dir, vec3 normal) {
 
     PBRReturn result;
@@ -165,21 +177,13 @@ PBRReturn pbr_dir_lights_radiance(PBRParams params, vec3 view_dir, vec3 normal) 
         vec3 half_way = normalize(view_dir + light_dir);
         vec3 radiance = l_color;
 
-        vec3 specular = crook_torrance_brdf(params, normal, half_way, view_dir, light_dir);
-        
-        // kS is equal to Fresnel
-        // according to energy conservation kS + kD = 1.0
-        vec3 kD = vec3(1.0) - fresnel_schlick(max(dot(half_way, view_dir), 0.0), params.f0);
-        // multiply kD by the inverse metalness such that only non-metals 
-        // have diffuse lighting, or a linear blend if partly metal (pure metals have no diffuse light)
-        kD *= 1.0 - params.metallic;	  
-        vec3 diffuse = kD * params.albedo / PI;
+        // skip lights that has no effect on fragment
+        float normal_dot_light = max(dot(normal, light_dir), 0.0);
+        if (normal_dot_light <= 0.0) continue;
 
-        // general light's impact prescaler     
-        // (light's impact always depends on angle between light ray and surface)
-        float normal_dot_light = max(dot(normal, light_dir), 0.0);        
-        result.radiance += (diffuse + specular) * radiance * normal_dot_light;  // note that we already multiplied the BRDF by the Fresnel (kS) so we won't multiply by kS again
-    
+        vec3 specular = crook_torrance_brdf(params, normal, half_way, view_dir, light_dir);	  
+        vec3 diffuse = calculate_diffuse(params, half_way, view_dir);
+
         // glass render
         result.total_diffuse  += diffuse * radiance * normal_dot_light;
         result.total_specular += specular * radiance * normal_dot_light;
@@ -213,24 +217,16 @@ PBRReturn pbr_point_lights_radiance(PBRParams params, vec3 view_dir, vec3 normal
         vec3 half_way = normalize(view_dir + light_dir);
 
         float distance = length(l_position - frag_pos);
-        float attenuation = 1.0 / (l_constant  + l_linear * distance + l_quadratic * pow(distance, 2));
+        float attenuation = 1.0 / (l_constant  + l_linear * distance + l_quadratic * distance * distance);
         vec3 radiance = l_color * attenuation;
 
-        vec3 specular = crook_torrance_brdf(params, normal, half_way, view_dir, light_dir);
-        
-        // kS is equal to Fresnel
-        // according to energy conservation kS + kD = 1.0
-        vec3 kD = vec3(1.0) - fresnel_schlick(max(dot(half_way, view_dir), 0.0), params.f0);
-        // multiply kD by the inverse metalness such that only non-metals 
-        // have diffuse lighting, or a linear blend if partly metal (pure metals have no diffuse light)
-        kD *= 1.0 - params.metallic;	
-        vec3 diffuse = kD * params.albedo / PI;  
+        // skip lights that has no effect on fragment
+        float normal_dot_light = max(dot(normal, light_dir), 0.0);
+        if (normal_dot_light <= 0.0) continue;
 
-        // general light's impact prescaler 
-        // (light's impact always depends on angle between light ray and surface)
-        float normal_dot_light = max(dot(normal, light_dir), 0.0);        
-        result.radiance += (diffuse + specular) * radiance * normal_dot_light;  // note that we already multiplied the BRDF by the Fresnel (kS) so we won't multiply by kS again
-    
+        vec3 specular = crook_torrance_brdf(params, normal, half_way, view_dir, light_dir);
+        vec3 diffuse = calculate_diffuse(params, half_way, view_dir);
+
         // glass render
         result.total_diffuse  += diffuse * radiance * normal_dot_light;
         result.total_specular += specular * radiance * normal_dot_light;
@@ -260,32 +256,26 @@ PBRReturn pbr_spot_lights_radiance(PBRParams params, vec3 view_dir, vec3 normal,
 
 
         // calculate per-light radiance
-        vec3 light_dir = normalize(l_position - frag_pos);; // normalized on cpu side
+        vec3 light_dir = normalize(l_position - frag_pos); // normalized on cpu side
         vec3 half_way = normalize(view_dir + light_dir);
 
         float distance = length(l_position - frag_pos);
-        float attenuation = 1.0 / (l_constant  + l_linear * distance + l_quadratic * pow(distance, 2));
+        float attenuation = 1.0 / (l_constant  + l_linear * distance + l_quadratic * distance * distance);
         vec3 radiance = l_color * attenuation;
 
         float theta = dot(light_dir, -l_direction);
         float epsilon = l_cut_off - l_outer_cut_off;
         float intensity = clamp((theta - l_outer_cut_off) / epsilon, 0.0, 1.0);
 
-        vec3 specular = crook_torrance_brdf(params, normal, half_way, view_dir, light_dir);
-        
-        // kS is equal to Fresnel
-        // according to energy conservation kS + kD = 1.0
-        vec3 kD = vec3(1.0) - fresnel_schlick(max(dot(half_way, view_dir), 0.0), params.f0);;
-        // multiply kD by the inverse metalness such that only non-metals 
-        // have diffuse lighting, or a linear blend if partly metal (pure metals have no diffuse light)
-        kD *= 1.0 - params.metallic;	  
-        vec3 diffuse = (kD * params.albedo / PI) * intensity;
+        // skip lights that has no effect on fragment
+        float normal_dot_light = max(dot(normal, light_dir), 0.0);
+        if (normal_dot_light <= 0.0 || intensity <= 0.0) continue;
 
-        // general light's impact prescaler 
-        // (light's impact always depends on angle between light ray and surface)
-        float normal_dot_light = max(dot(normal, light_dir), 0.0);        
-        result.radiance += (diffuse + specular) * radiance * normal_dot_light;  // note that we already multiplied the BRDF by the Fresnel (kS) so we won't multiply by kS again
-    
+        radiance *= intensity;
+
+        vec3 specular = crook_torrance_brdf(params, normal, half_way, view_dir, light_dir);
+        vec3 diffuse = calculate_diffuse(params, half_way, view_dir);
+
         // glass render
         result.total_diffuse  += diffuse * radiance * normal_dot_light;
         result.total_specular += specular * radiance * normal_dot_light;
@@ -330,25 +320,23 @@ void main() {
     PBRReturn spot_lights_impact = pbr_spot_lights_radiance(params, view_dir, unit_normal, vs_out.frag_pos);
 
     PBRReturn result_impact;
-    result_impact.radiance = dir_lights_impact.radiance + point_lights_impact.radiance + spot_lights_impact.radiance;
     result_impact.total_diffuse = dir_lights_impact.total_diffuse + point_lights_impact.total_diffuse + spot_lights_impact.total_diffuse;
     result_impact.total_specular = dir_lights_impact.total_specular + point_lights_impact.total_specular + spot_lights_impact.total_specular;
 
     // ambient lighting (note that the next IBL tutorial will replace 
     // this ambient lighting with environment lighting).
-    vec3 ambient = DEFAULT_AMBIENT * params.albedo * params.ao;
-    vec3 color = ambient + result_impact.radiance;
+    vec3 ambient = DEFAULT_AMBIENT * params.albedo * params.ao * (1.0 - params.metallic);
 
     // glass rendering
     float surface_alpha = albedo_base.a * (1.0 - material.transmission_factor);
     vec3 F = fresnel_schlick(max(dot(unit_normal, view_dir), 0.0), params.f0);
 
     // Subtle ambient environment reflection so grazing edges catch light instead of turning black
-    vec3 env_reflection = ENV_REFLECTION_PRESCALER * F; // TODO: rewrite or on cubemap or more realistic system
+    vec3 env_reflection = ENV_REFLECTION_PRESCALER * F * max(surface_alpha, material.transmission_factor); // TODO: rewrite or on cubemap or more realistic system
     float fresnel_alpha = max(F.r, max(F.g, F.b)) * 0.25 * material.transmission_factor; // keeping glass mostly transparent even at grazing angles
 
     float final_alpha = clamp(surface_alpha + fresnel_alpha + length(result_impact.total_specular), 0.0, 1.0);
-    color = (result_impact.total_diffuse + ambient) * surface_alpha + result_impact.total_specular + env_reflection + params.emissive;
+    vec3 color = (result_impact.total_diffuse + ambient) * surface_alpha + result_impact.total_specular + env_reflection + params.emissive;
 
 
 
