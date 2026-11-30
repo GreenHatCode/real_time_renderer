@@ -1,6 +1,6 @@
-# Lightweight Real-Time OpenGL Renderer & Scene Editor
+# Lightweight Real-Time OpenGL PBR Renderer & Scene Editor
 
-A custom-built, real-time 3D rendering framework and dynamic scene editor powered by Modern OpenGL. Designed as a high-performance playground for 3D graphics, this project features dynamic model loading, hot shader reloading, and a comprehensive user interface for real-time scene manipulation and performance profiling.
+A custom-built, real-time 3D rendering and dynamic scene editor powered by Modern OpenGL. Designed as a high-performance playground for 3D graphics, this project features dynamic model loading, hot shader reloading, and a comprehensive user interface for real-time scene manipulation and performance profiling.
 
 ## Key Features
 ### Dynamic Scene Management
@@ -113,6 +113,9 @@ Fully wrapped and controlled using Dear ImGui, featuring a detailed render stati
 
 ### Deferred renderer
 ![Failed to load file "./pics/deferred_render_multiple_lights.png"](./pics/deferred_render_multiple_lights.png)
+
+### PBR render of terrarium bots
+![Failed to load file "./pics/pbr_terrarium_bots_example.png"](./pics/pbr_terrarium_bots_example.png)
 
 ## License
 This project is licensed under the GNU General Public License v3.0 (GPLv3) - see the [LICENSE](LICENSE) file for details.
