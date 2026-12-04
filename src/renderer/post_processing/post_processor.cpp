@@ -1,11 +1,23 @@
 #include "renderer/post_processing/post_processor.h"
+#include <stdexcept>
+#include "renderer/constants.h"
 
 using namespace renderer;
 using namespace framebuffers;
 using namespace post_processing;
 
+
 PostProcessor::PostProcessor()
-    : framebuffer_(FrameBuffer::create_post_processing())
+    : input_framebuffer_(FrameBuffer::create_post_processing())
+    , output_framebuffer_(
+        framebuffer_config{
+            .width = 1,
+            .height = 1,
+            .color_internal_format = GL_RGB8,
+            .min_filter = GL_NEAREST,
+            .mag_filter = GL_NEAREST,
+            .has_depth_stencil = false
+        })
 {
     // fill map with shaders
     post_processing_shaders_.try_emplace(
@@ -32,53 +44,56 @@ PostProcessor::PostProcessor()
     post_processing_shaders_.try_emplace(
         PostProcessingTypes::EDGE_DETECTION, 
         "edge_detection_shader", 
-        "shaders_sources/post_processing/vertex_shader.vert", 
-        "shaders_sources/post_processing/edge_detection.frag"
-    );
-
-    post_processing_shaders_.try_emplace(
-        PostProcessingTypes::GAMMA_CORRECTION, 
-        "gamma_correction_shader", 
-        "shaders_sources/post_processing/vertex_shader.vert", 
-        "shaders_sources/post_processing/gamma_correction.frag"
-    );
-
-    post_processing_shaders_.try_emplace(
-        PostProcessingTypes::HDR_POST_PROCESSING, 
-        "hdr_shader", 
-        "shaders_sources/post_processing/vertex_shader.vert", 
-        "shaders_sources/post_processing/hdr_post_process.frag"
+        "shaders_sources/post_processing/edge_detection.comp"
     );
 }
 
-void PostProcessor::enable_off_sceen_rendering(GLsizei scr_width, GLsizei scr_height)
+void renderer::post_processing::PostProcessor::post_process_render(PostProcessingTypes type)
 {
-    framebuffer_.rescale(scr_width, scr_height);
-    framebuffer_.bind();
-    glEnable(GL_DEPTH_TEST);
-}
-
-void PostProcessor::do_post_process(PostProcessingTypes type)
-{
-    framebuffer_.unbind();
     glDisable(GL_DEPTH_TEST);
     glClear(GL_COLOR_BUFFER_BIT);
-    
     post_processing_shaders_.at(type).use();
 
-    glActiveTexture(GL_TEXTURE0);
     post_processing_shaders_.at(type).set_uniform("u_screen_texture", 0);
-    post_processing_shaders_.at(type).set_uniform("u_gamma", gamma_);
-    glBindTexture(GL_TEXTURE_2D, framebuffer_.get_frame_texture());
+    glBindTextureUnit(bind_texture_units::INPUT_POST_PROCESSOR_TEXTURE_TEXTURE_UNIT, input_framebuffer_.get_frame_texture());
     
     post_processing::render_zero_buffer_quad();
-
 
     // restore to defaults
     glEnable(GL_DEPTH_TEST);
 }
 
-void PostProcessor::set_gamma(float value)
+void renderer::post_processing::PostProcessor::post_process_compute(PostProcessingTypes type)
 {
-    gamma_ = value;
 }
+
+void PostProcessor::enable_off_sceen_rendering(GLsizei scr_width, GLsizei scr_height)
+{
+    output_framebuffer_.rescale(scr_width, scr_height);
+    input_framebuffer_.rescale(scr_width, scr_height);
+    input_framebuffer_.bind();
+    glEnable(GL_DEPTH_TEST);
+}
+
+void PostProcessor::do_post_process(PostProcessingTypes type)
+{
+    input_framebuffer_.unbind();
+
+
+    switch (type)
+    {
+    case PostProcessingTypes::INVERSION:
+    case PostProcessingTypes::GRAYSCALE:
+        post_process_render(type);
+        break;
+    case PostProcessingTypes::EDGE_DETECTION:
+    case PostProcessingTypes::BLUR:
+        post_process_compute(type);
+        break;
+    
+    default:
+        throw std::runtime_error("Unknown post processing type");
+    }
+
+}
+

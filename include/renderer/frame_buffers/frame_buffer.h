@@ -38,7 +38,6 @@ namespace renderer
 
             static FrameBuffer create_post_processing(GLsizei width = MIN_FRAMEBUFFER_WIDTH, GLsizei height = MIN_FRAMEBUFFER_HEIGHT);
             static FrameBuffer create_ssao(GLsizei width = MIN_FRAMEBUFFER_WIDTH, GLsizei height = MIN_FRAMEBUFFER_HEIGHT);
-            static FrameBuffer create_ssao_blur(GLsizei width = MIN_FRAMEBUFFER_WIDTH, GLsizei height = MIN_FRAMEBUFFER_HEIGHT);
 
             GLuint get_frame_texture();
             void rescale(GLsizei width, GLsizei height);

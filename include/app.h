@@ -54,7 +54,6 @@ class App {
         const GLchar* message,
         const void* userParam
     ) {
-        // Print critical errors to stderr, other notifications to stdout
         if (type == GL_DEBUG_TYPE_ERROR) {
             spdlog::error("Opengl: {}", message);
         } else {
@@ -66,5 +65,7 @@ public:
     App(uint32_t screen_width = 800, uint32_t screen_height = 600);
     int32_t run();
     void load_sources_debug();
+    void print_machine_info() const;
+    
     ~App();
 };

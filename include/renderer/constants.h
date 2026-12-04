@@ -1,5 +1,4 @@
 #pragma once
-#include <string_view>
 #include "glm/glm.hpp"
 
 namespace renderer {
@@ -18,6 +17,8 @@ namespace renderer {
         // if texture units have the same values,
         // it means that they should not be used
         // in the same shader
+
+        inline constexpr int32_t INPUT_POST_PROCESSOR_TEXTURE_TEXTURE_UNIT = 0;
 
         inline constexpr int32_t DIRECTIONAL_LIGHTS_SHADOW_MAP_TEXTURE_UNIT = 0;
         inline constexpr int32_t SPOT_LIGHTS_SHADOW_MAP_TEXTURE_UNIT = 1;

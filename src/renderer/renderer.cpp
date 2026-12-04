@@ -259,7 +259,6 @@ void renderer::Renderer::do_forward_path_render()
     g_buffer_.blit_depth_to_framebuffer(framebuffer_width_, framebuffer_height_, fbo_id);
    
     // render lights
-    // glDepthMask(GL_FALSE);
     glEnable(GL_BLEND);
     for (auto&& obj : forward_render_render_queue_) {
         
@@ -275,7 +274,6 @@ void renderer::Renderer::do_forward_path_render()
 
     render_transparent_scene_objects();
     glDisable(GL_BLEND);
-    // glDepthMask(GL_TRUE);
 }
 
 void Renderer::render_opaque_scene_objects()
@@ -434,10 +432,8 @@ void Renderer::render_scene(GLsizei framebuffer_width, GLsizei framebuffer_heigh
 
 
     if (config_.post_processing_type != post_processing::PostProcessingTypes::NO_POST_PROCESSING) {
-        post_processor_.set_gamma(config_.gamma);
         post_processor_.enable_off_sceen_rendering(framebuffer_width_, framebuffer_height_);
     }
-
     
     do_color_path_render();
     do_forward_path_render(); // transparent objects and light physical objects

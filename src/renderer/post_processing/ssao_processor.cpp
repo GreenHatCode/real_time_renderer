@@ -13,7 +13,7 @@ float renderer::SSAOProcessor::lerp(float a, float b, float f)
 
 SSAOProcessor::SSAOProcessor()
     : ssao_framebuffer_(framebuffers::FrameBuffer::create_ssao())
-    , ssao_blur_framebuffer_(framebuffers::FrameBuffer::create_ssao_blur())
+    , ssao_blur_framebuffer_(framebuffers::FrameBuffer::create_ssao())
     , ssao_shader_(nullptr)
     , ssao_blur_shader_(nullptr)
 {

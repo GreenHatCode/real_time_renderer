@@ -47,11 +47,7 @@ void UIWindow::render_window()
     ImGui::Checkbox("Render XZ grid", &render_xz_grid_);
     ImGui::Checkbox("Render XZ surface", &render_xz_surface_);
 
-    renderer::post_processing::PostProcessingTypes type = static_cast<renderer::post_processing::PostProcessingTypes>(selected_post_processing_type_);
-    if (type == renderer::post_processing::PostProcessingTypes::GAMMA_CORRECTION
-        || type == renderer::post_processing::PostProcessingTypes::HDR_POST_PROCESSING) {
-        ImGui::SliderFloat("Gamma", &gamma_, renderer::post_processing::MIN_GAMMA, renderer::post_processing::MAX_GAMMA);
-    }
+    ImGui::SliderFloat("Gamma", &gamma_, renderer::post_processing::MIN_GAMMA, renderer::post_processing::MAX_GAMMA);
 
 
     ImGui::Separator();

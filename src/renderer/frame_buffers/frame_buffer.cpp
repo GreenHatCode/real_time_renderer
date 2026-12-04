@@ -124,18 +124,6 @@ FrameBuffer renderer::framebuffers::FrameBuffer::create_ssao(GLsizei width, GLsi
     return FrameBuffer(config);
 }
 
-FrameBuffer renderer::framebuffers::FrameBuffer::create_ssao_blur(GLsizei width, GLsizei height)
-{
-	framebuffer_config config;
-    config.width = width;
-    config.height = height;
-    config.color_internal_format = GL_R8;
-    config.min_filter = GL_NEAREST;
-    config.mag_filter = GL_NEAREST;
-    config.has_depth_stencil = false; 
-    return FrameBuffer(config);
-}
-
 FrameBuffer::~FrameBuffer()
 {
 	if (fbo_) {

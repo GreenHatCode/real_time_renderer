@@ -7,6 +7,8 @@
 #include "scene/lights/point_light.h"
 #include "renderer/constants.h"
 
+#include <iostream>
+
 void App::initialize_opengl()
 {
     glfwInit();
@@ -25,9 +27,9 @@ void App::initialize_opengl()
     }
     glfwMakeContextCurrent(window_);
     glfwSetWindowUserPointer(window_, this);
-    glfwSetFramebufferSizeCallback(window_, framebuffer_size_callback); // add callbacks namespace
-    glfwSetCursorPosCallback(window_, mouse_callback); // add callbacks namespace
-    glfwSetScrollCallback(window_, scroll_callback); // add callbacks namespace
+    glfwSetFramebufferSizeCallback(window_, framebuffer_size_callback);
+    glfwSetCursorPosCallback(window_, mouse_callback); 
+    glfwSetScrollCallback(window_, scroll_callback);
 
     glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
 
@@ -66,11 +68,8 @@ void App::initialize_opengl()
 
     spdlog::info("Initialized opengl");
 
+    print_machine_info();
 
-    // platform debug info
-    GLint maxTextureUnits = 0;
-    glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxTextureUnits);
-    spdlog::info("GPU maximum fragment samplers: {}", maxTextureUnits);
 }
 
 void App::load_default_content()
@@ -260,6 +259,8 @@ void App::load_sources_debug()
     // imgui_window_->load_model("PBR_simple", "bunny", "resources/stanford-bunny.obj", 0, glm::vec3(50.0f));
     // imgui_window_->load_model("PBR_simple", "multi_cube", "resources/multi_cube/tinker.obj", 0);
     // imgui_window_->load_model("PBR_simple", "robots", "resources/terrarium_bots_nerdscribbles/scene.gltf", aiProcess_FlipUVs);
+    imgui_window_->load_model("PBR_simple", "belfast", "resources/belfast_azur_lane_t-pose_3d_model/scene.gltf", aiProcess_FlipUVs);
+
 
 #if 1
     imgui_window_->add_light("s1", scene::lights::LightType::SPOT_LIGHT);
@@ -295,6 +296,38 @@ void App::load_sources_debug()
         );
     }
 #endif
+}
+
+void App::print_machine_info() const
+{
+    std::stringstream ss;
+    ss << "\n--- Machine info ---" << "\n";
+
+    // platform debug info
+    GLint maxTextureUnits = 0;
+    glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxTextureUnits);
+    ss << "GPU maximum fragment samplers: " << maxTextureUnits << "\n";
+
+	// compute query limitations
+	int32_t max_compute_work_group_count[3];
+	int32_t max_compute_work_group_size[3];
+	int32_t max_compute_work_group_invocations;
+	for (int32_t idx = 0; idx < 3; idx++) {
+		glGetIntegeri_v(GL_MAX_COMPUTE_WORK_GROUP_COUNT, idx, &max_compute_work_group_count[idx]);
+		glGetIntegeri_v(GL_MAX_COMPUTE_WORK_GROUP_SIZE, idx, &max_compute_work_group_size[idx]);
+	}	
+	glGetIntegerv(GL_MAX_COMPUTE_WORK_GROUP_INVOCATIONS, &max_compute_work_group_invocations);
+
+	ss << "Compute limitations: " << "\n";
+	ss << "maximum number of work groups in X dimension: " << max_compute_work_group_count[0] << "\n";
+	ss << "maximum number of work groups in Y dimension: " << max_compute_work_group_count[1] << "\n";
+	ss << "maximum number of work groups in Z dimension: " << max_compute_work_group_count[2] << "\n";
+	ss << "maximum size of a work group in X dimension: " << max_compute_work_group_size[0] << "\n";
+	ss << "maximum size of a work group in Y dimension: " << max_compute_work_group_size[1] << "\n";
+	ss << "maximum size of a work group in Z dimension: " << max_compute_work_group_size[2] << "\n";
+	ss << "Number of invocations in a single local work group that may be dispatched to a compute shader: " << max_compute_work_group_invocations << "\n";
+
+    spdlog::info(ss.str().c_str());
 }
 
 int32_t App::run()

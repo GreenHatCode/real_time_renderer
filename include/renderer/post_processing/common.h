@@ -10,10 +10,8 @@ namespace renderer {
             NO_POST_PROCESSING,
             INVERSION,
             GRAYSCALE, 
-            BLUR, 
-            EDGE_DETECTION,
-            GAMMA_CORRECTION, 
-            HDR_POST_PROCESSING,
+            BLUR, // compute shader
+            EDGE_DETECTION, // compute shader
             COUNT
         };
 
@@ -25,8 +23,6 @@ namespace renderer {
                 "Grayscale",
                 "Blur",
                 "Edge detection",
-                "Gamma correction",
-                "HDR post processing"
             };
             return names;
         }

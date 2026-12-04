@@ -10,7 +10,7 @@ Shader::Shader(const std::string& name, const std::string& vertex_path, const st
     : name_(name)
 {
     shader_program_id_ = glCreateProgram();
-    unsigned int vertex, fragment, geometry;
+    uint32_t vertex, fragment, geometry;
 
     vertex = create_shader(vertex_path.c_str(), GL_VERTEX_SHADER);
     fragment = create_shader(fragment_path.c_str(), GL_FRAGMENT_SHADER);
@@ -23,13 +23,28 @@ Shader::Shader(const std::string& name, const std::string& vertex_path, const st
     if (!geometry_path.empty()) glAttachShader(shader_program_id_, geometry);
 
     glLinkProgram(shader_program_id_);
-    checkCompileErrors(shader_program_id_, GL_PROGRAM);
+    check_errors(shader_program_id_, GL_PROGRAM);
 
     glDeleteShader(vertex);
     glDeleteShader(fragment);
 
     if (!geometry_path.empty()) glDeleteShader(geometry);
 }
+
+Shader::Shader(const std::string &name, const std::string &compute_path)
+    : name_(name)
+{
+    shader_program_id_ = glCreateProgram();
+    uint32_t compute;
+
+    compute = create_shader(compute_path.c_str(), GL_COMPUTE_SHADER);
+
+    glAttachShader(shader_program_id_, compute);
+    glLinkProgram(shader_program_id_);
+    check_errors(shader_program_id_, GL_PROGRAM);
+    glDeleteShader(compute);
+}
+
 void Shader::use()
 { 
     glUseProgram(shader_program_id_); 
@@ -44,7 +59,7 @@ Shader::~Shader()
     glDeleteProgram(shader_program_id_);
 }
 
-void Shader::checkCompileErrors(unsigned int shader, GLenum type)
+void Shader::check_errors(unsigned int shader, GLenum type)
 {
     int success;
     char infoLog[1024];
@@ -99,7 +114,7 @@ uint32_t Shader::create_shader(const char *file, GLenum type)
         GLuint descriptor = glCreateShader(type);
         glShaderSource(descriptor, 1, &source_ptr, NULL);
         glCompileShader(descriptor);
-        checkCompileErrors(descriptor, type);
+        check_errors(descriptor, type);
 
         return descriptor;
     }
@@ -114,18 +129,10 @@ const char *Shader::shader_type_to_string(GLenum type)
 {
     switch (type)
     {
-    case GL_VERTEX_SHADER:
-        return "VERTEX";
-        break;
-    case GL_FRAGMENT_SHADER:
-        return "FRAGMENT";
-        break;
-    case GL_GEOMETRY_SHADER:
-        return "GEOMETRY";
-        break;
-    case GL_PROGRAM:
-        return "PROGRAM";
-        break;
+    case GL_VERTEX_SHADER: return "VERTEX";
+    case GL_FRAGMENT_SHADER: return "FRAGMENT";
+    case GL_GEOMETRY_SHADER: return "GEOMETRY";
+    case GL_PROGRAM: return "PROGRAM";
     default:
         spdlog::error("Unknown shader type to convert to string: type=", static_cast<int>(type));
         assert(false);
