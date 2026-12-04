@@ -16,6 +16,10 @@ namespace renderer {
             void post_process_compute(PostProcessingTypes type);
 
         public:
+            inline static constexpr uint32_t WORKGROUP_SIZE_X = 16;
+            inline static constexpr uint32_t WORKGROUP_SIZE_Y = 16;
+            inline static constexpr uint32_t WORKGROUP_SIZE_Z = 1;
+
             PostProcessor();
             void enable_off_sceen_rendering(GLsizei scr_width, GLsizei scr_height);
             void do_post_process(PostProcessingTypes type); 

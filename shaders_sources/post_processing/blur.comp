@@ -1,0 +1,43 @@
+#version 460 core
+layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
+
+layout(binding = 0) uniform sampler2D u_input_tex;
+layout(binding = 1, rgba8) uniform writeonly image2D u_output_img;
+
+const float OFFSET = 1.0 / 300.0;
+
+const vec2 OFFSETS[9] = vec2[](
+    vec2(-OFFSET,  OFFSET), // top-left
+    vec2( 0.0,     OFFSET), // top-center
+    vec2( OFFSET,  OFFSET), // top-right
+    vec2(-OFFSET,  0.0),    // center-left
+    vec2( 0.0,     0.0),    // center-center
+    vec2( OFFSET,  0.0),    // center-right
+    vec2(-OFFSET, -OFFSET), // bottom-left
+    vec2( 0.0,    -OFFSET), // bottom-center
+    vec2( OFFSET, -OFFSET)  // bottom-right
+);
+
+const float KERNEL[9] = float[](
+    1.0 / 16.0, 2.0 / 16.0, 1.0 / 16.0,
+    2.0 / 16.0, 4.0 / 16.0, 2.0 / 16.0,
+    1.0 / 16.0, 2.0 / 16.0, 1.0 / 16.0
+);
+
+void main() {
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 size  = imageSize(u_output_img);
+    if (pixel.x >= size.x || pixel.y >= size.y) {
+        return;
+    }
+
+    // center of the texel in normalized [0, 1] UV space
+    vec2 uv = (vec2(pixel) + 0.5) / vec2(size);
+
+    vec3 color = vec3(0.0);
+    for (int i = 0; i < 9; ++i) {
+        color += texture(u_input_tex, uv + OFFSETS[i]).rgb * KERNEL[i];
+    }
+
+    imageStore(u_output_img, pixel, vec4(color, 1.0));
+}

@@ -43,6 +43,10 @@ namespace renderer
             void rescale(GLsizei width, GLsizei height);
             void bind() const;
             void unbind() const;
+            void blit(GLuint draw_framebuffer, size_t width, size_t height, GLenum mask, GLenum filter) const;
+
+            size_t get_width() const;
+            size_t get_height() const;
             
             ~FrameBuffer();
 

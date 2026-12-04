@@ -13,7 +13,7 @@ PostProcessor::PostProcessor()
         framebuffer_config{
             .width = 1,
             .height = 1,
-            .color_internal_format = GL_RGB8,
+            .color_internal_format = GL_RGBA8,
             .min_filter = GL_NEAREST,
             .mag_filter = GL_NEAREST,
             .has_depth_stencil = false
@@ -37,8 +37,7 @@ PostProcessor::PostProcessor()
     post_processing_shaders_.try_emplace(
         PostProcessingTypes::BLUR, 
         "blur_shader", 
-        "shaders_sources/post_processing/vertex_shader.vert", 
-        "shaders_sources/post_processing/blur.frag"
+        "shaders_sources/post_processing/blur.comp"
     );
 
     post_processing_shaders_.try_emplace(
@@ -52,9 +51,8 @@ void renderer::post_processing::PostProcessor::post_process_render(PostProcessin
 {
     glDisable(GL_DEPTH_TEST);
     glClear(GL_COLOR_BUFFER_BIT);
-    post_processing_shaders_.at(type).use();
 
-    post_processing_shaders_.at(type).set_uniform("u_screen_texture", 0);
+    post_processing_shaders_.at(type).use();
     glBindTextureUnit(bind_texture_units::INPUT_POST_PROCESSOR_TEXTURE_TEXTURE_UNIT, input_framebuffer_.get_frame_texture());
     
     post_processing::render_zero_buffer_quad();
@@ -65,6 +63,19 @@ void renderer::post_processing::PostProcessor::post_process_render(PostProcessin
 
 void renderer::post_processing::PostProcessor::post_process_compute(PostProcessingTypes type)
 {
+    post_processing_shaders_.at(type).use();
+    glBindTextureUnit(bind_texture_units::INPUT_POST_PROCESSOR_TEXTURE_TEXTURE_UNIT, input_framebuffer_.get_frame_texture());
+    glBindImageTexture(1, output_framebuffer_.get_frame_texture(), 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA8); // replace on bindtextureunit
+
+
+    // as min size of framebuffer texture equals to 1
+    // we add 15 to get 1 workgroup of size (1, 1, 1)
+    // in case the texture is 1x1
+    glDispatchCompute((output_framebuffer_.get_width() + 15) / WORKGROUP_SIZE_X, (output_framebuffer_.get_height() + 15) / WORKGROUP_SIZE_Y, WORKGROUP_SIZE_Z);
+    glMemoryBarrier(GL_FRAMEBUFFER_BARRIER_BIT);
+
+    // blit processed image to viewport bufferS
+    output_framebuffer_.blit(0, output_framebuffer_.get_width(), output_framebuffer_.get_height(), GL_COLOR_BUFFER_BIT, GL_NEAREST);
 }
 
 void PostProcessor::enable_off_sceen_rendering(GLsizei scr_width, GLsizei scr_height)
@@ -72,7 +83,6 @@ void PostProcessor::enable_off_sceen_rendering(GLsizei scr_width, GLsizei scr_he
     output_framebuffer_.rescale(scr_width, scr_height);
     input_framebuffer_.rescale(scr_width, scr_height);
     input_framebuffer_.bind();
-    glEnable(GL_DEPTH_TEST);
 }
 
 void PostProcessor::do_post_process(PostProcessingTypes type)

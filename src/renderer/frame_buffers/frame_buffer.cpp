@@ -157,3 +157,27 @@ void FrameBuffer::unbind() const
 {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
+
+void renderer::framebuffers::FrameBuffer::blit(GLuint draw_framebuffer, size_t width, size_t height, GLenum mask, GLenum filter) const
+{
+    if (config_.width != width || config_.height != height) 
+        spdlog::warn("FrameBuffer: incoming width or height for blitting depth are not equal to internal: config_.width={}, width={}, config_.height={}, height={}", 
+			config_.width, width, config_.height, height);
+
+	glBlitNamedFramebuffer(
+        fbo_, draw_framebuffer,
+        0, 0, config_.width, config_.height,
+        0, 0, width, height,
+        mask, filter
+    );
+}
+
+size_t renderer::framebuffers::FrameBuffer::get_width() const
+{
+    return config_.width;
+}
+
+size_t renderer::framebuffers::FrameBuffer::get_height() const
+{
+    return config_.height;
+}
