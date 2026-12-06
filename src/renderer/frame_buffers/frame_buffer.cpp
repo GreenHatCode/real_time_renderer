@@ -87,6 +87,7 @@ FrameBuffer::FrameBuffer(FrameBuffer &&rhs)
 	rhs.fbo_ = 0;
 	rhs.texture_ = 0;
 	rhs.rbo_ = 0;
+	config_ = {};
 }
 
 FrameBuffer &FrameBuffer::operator=(FrameBuffer &&rhs)
@@ -100,7 +101,7 @@ FrameBuffer &FrameBuffer::operator=(FrameBuffer &&rhs)
 	return *this;
 }
 
-FrameBuffer renderer::framebuffers::FrameBuffer::create_post_processing(GLsizei width, GLsizei height)
+FrameBuffer FrameBuffer::create_hdr(GLsizei width, GLsizei height)
 {
 	framebuffer_config config;
     config.width = width;
@@ -112,7 +113,7 @@ FrameBuffer renderer::framebuffers::FrameBuffer::create_post_processing(GLsizei 
     return FrameBuffer(config);
 }
 
-FrameBuffer renderer::framebuffers::FrameBuffer::create_ssao(GLsizei width, GLsizei height)
+FrameBuffer FrameBuffer::create_ssao(GLsizei width, GLsizei height)
 {
 	framebuffer_config config;
     config.width = width;
@@ -132,7 +133,7 @@ FrameBuffer::~FrameBuffer()
 	}
 }
 
-GLuint FrameBuffer::get_frame_texture()
+GLuint FrameBuffer::get_frame_texture() const
 {
     return texture_;
 }
@@ -158,7 +159,7 @@ void FrameBuffer::unbind() const
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void renderer::framebuffers::FrameBuffer::blit(GLuint draw_framebuffer, size_t width, size_t height, GLenum mask, GLenum filter) const
+void FrameBuffer::blit(GLuint draw_framebuffer, size_t width, size_t height, GLenum mask, GLenum filter) const
 {
     if (config_.width != width || config_.height != height) 
         spdlog::warn("FrameBuffer: incoming width or height for blitting depth are not equal to internal: config_.width={}, width={}, config_.height={}, height={}", 
@@ -172,12 +173,12 @@ void renderer::framebuffers::FrameBuffer::blit(GLuint draw_framebuffer, size_t w
     );
 }
 
-size_t renderer::framebuffers::FrameBuffer::get_width() const
+GLuint renderer::framebuffers::FrameBuffer::get_fbo() const
 {
-    return config_.width;
+    return fbo_;
 }
 
-size_t renderer::framebuffers::FrameBuffer::get_height() const
+framebuffer_config FrameBuffer::get_configs() const
 {
-    return config_.height;
+    return config_;
 }

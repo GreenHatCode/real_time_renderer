@@ -36,17 +36,17 @@ namespace renderer
             FrameBuffer(FrameBuffer&& rhs);
             FrameBuffer& operator=(FrameBuffer&& rhs);
 
-            static FrameBuffer create_post_processing(GLsizei width = MIN_FRAMEBUFFER_WIDTH, GLsizei height = MIN_FRAMEBUFFER_HEIGHT);
+            static FrameBuffer create_hdr(GLsizei width = MIN_FRAMEBUFFER_WIDTH, GLsizei height = MIN_FRAMEBUFFER_HEIGHT);
             static FrameBuffer create_ssao(GLsizei width = MIN_FRAMEBUFFER_WIDTH, GLsizei height = MIN_FRAMEBUFFER_HEIGHT);
 
-            GLuint get_frame_texture();
-            void rescale(GLsizei width, GLsizei height);
+            void rescale(GLsizei width, GLsizei height); // invalidates internal framebuffer content and textures descriptors
             void bind() const;
             void unbind() const;
             void blit(GLuint draw_framebuffer, size_t width, size_t height, GLenum mask, GLenum filter) const;
 
-            size_t get_width() const;
-            size_t get_height() const;
+            GLuint get_frame_texture() const;
+            GLuint get_fbo() const;
+            framebuffer_config get_configs() const;
             
             ~FrameBuffer();
 

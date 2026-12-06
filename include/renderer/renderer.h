@@ -47,6 +47,7 @@ namespace renderer {
         post_processing::PostProcessor post_processor_;
         post_processing::GeometryProcessor geometry_processor_;
         framebuffers::GFrameBuffer g_buffer_;
+        framebuffers::FrameBuffer hdr_framebuffer_;
         ShadersUBOManager ubo_manager;
 
         std::vector<RenderQueueObject> opaque_objects_render_queue_;

@@ -17,6 +17,7 @@ Renderer::Renderer(std::shared_ptr<const scene::Scene> scene)
     , post_processor_()
     , geometry_processor_()
     , g_buffer_(1, 1)
+    , hdr_framebuffer_(framebuffers::FrameBuffer::create_hdr())
     , ubo_manager()
     , framebuffer_width_(0)
     , framebuffer_height_(0)
@@ -420,28 +421,34 @@ void Renderer::render_scene(GLsizei framebuffer_width, GLsizei framebuffer_heigh
         }
     ));
 
-    build_rendering_queues();
 
+    // render pipeline
+    build_rendering_queues();
     upload_per_frame_ubos();
     bind_global_textures();
 
-    // render
     do_shadow_map_render();
     do_geometry_path_render();
     do_ssao_path_render();
 
+    // bind framebuffer for hdr render
+    hdr_framebuffer_.rescale(framebuffer_width_, framebuffer_height_);
+    hdr_framebuffer_.bind();
 
-    if (config_.post_processing_type != post_processing::PostProcessingTypes::NO_POST_PROCESSING) {
-        post_processor_.enable_off_sceen_rendering(framebuffer_width_, framebuffer_height_);
-    }
-    
     do_color_path_render();
     do_forward_path_render(); // transparent objects and light physical objects
 
+    // in case we use postprocessing, pass hdr framebuffer to postprocessor
     if (config_.post_processing_type != post_processing::PostProcessingTypes::NO_POST_PROCESSING) {
-        post_processor_.do_post_process(config_.post_processing_type);
+        post_processor_.post_process_framebuffer(config_.post_processing_type, hdr_framebuffer_);
         use_shader(nullptr);
+        hdr_framebuffer_.bind();
     }
+
+    // gamma rrection stage (common for all render paths)
+    hdr_framebuffer_.blit(0, framebuffer_width, framebuffer_height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+
+    hdr_framebuffer_.unbind();
 
     profiler_.end_gpu_profiling_query();
     profiler_.end_cpu_profiling_query();
