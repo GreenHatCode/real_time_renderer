@@ -3,9 +3,6 @@
 namespace renderer {
     namespace post_processing {
 
-        inline constexpr float MIN_GAMMA = 0.1f;
-        inline constexpr float MAX_GAMMA = 5.0f;
-
         enum class PostProcessingTypes {
             NO_POST_PROCESSING,
             INVERSION,

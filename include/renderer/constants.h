@@ -10,6 +10,10 @@ namespace renderer {
         inline constexpr uint8_t AXES_LINES_ID = 0x01; // 0b00000001
         inline constexpr uint8_t XZ_FACE_GRID_ID = 0x02; // 0b000010
         inline constexpr uint8_t XZ_FACE_SOLID_ID = 0x04; // 0b00100
+
+        inline constexpr float DEFAULT_GAMMA = 2.2f;
+        inline constexpr float MIN_GAMMA = 0.1f;
+        inline constexpr float MAX_GAMMA = 5.0f;
     } // namespace defaults
 
     namespace bind_texture_units {

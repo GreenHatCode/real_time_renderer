@@ -441,14 +441,14 @@ void Renderer::render_scene(GLsizei framebuffer_width, GLsizei framebuffer_heigh
     // in case we use postprocessing, pass hdr framebuffer to postprocessor
     if (config_.post_processing_type != post_processing::PostProcessingTypes::NO_POST_PROCESSING) {
         post_processor_.post_process_framebuffer(config_.post_processing_type, hdr_framebuffer_);
-        use_shader(nullptr);
         hdr_framebuffer_.bind();
     }
 
-    // gamma rrection stage (common for all render paths)
-    hdr_framebuffer_.blit(0, framebuffer_width, framebuffer_height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
-
+    // gamma correction stage (common for all render paths)
     hdr_framebuffer_.unbind();
+
+    post_processor_.correct_gamma(hdr_framebuffer_, 0, config_.gamma);
+    use_shader(nullptr);
 
     profiler_.end_gpu_profiling_query();
     profiler_.end_cpu_profiling_query();

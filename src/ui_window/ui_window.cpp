@@ -6,6 +6,7 @@
 #include "assimp_wrapper/model_loader.h"
 #include "renderer/constants.h"
 #include "spdlog/spdlog.h"
+#include "renderer/constants.h" 
 
 UIWindow::UIWindow(const std::shared_ptr<scene::Scene> &scene, const std::shared_ptr<scene::AssetsStorage>& assets_storage)
     : scene_(scene)
@@ -24,7 +25,7 @@ UIWindow::UIWindow(const std::shared_ptr<scene::Scene> &scene, const std::shared
     , render_axes_(false)
     , render_xz_grid_(false)
     , render_xz_surface_(false)
-    , gamma_(2.2f)
+    , gamma_(renderer::defaults::DEFAULT_GAMMA)
     , total_vertices_count_(0)
     , total_faces_count_(0)
 {
@@ -47,7 +48,7 @@ void UIWindow::render_window()
     ImGui::Checkbox("Render XZ grid", &render_xz_grid_);
     ImGui::Checkbox("Render XZ surface", &render_xz_surface_);
 
-    ImGui::SliderFloat("Gamma", &gamma_, renderer::post_processing::MIN_GAMMA, renderer::post_processing::MAX_GAMMA);
+    ImGui::SliderFloat("Gamma", &gamma_, renderer::defaults::MIN_GAMMA, renderer::defaults::MAX_GAMMA);
 
 
     ImGui::Separator();

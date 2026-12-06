@@ -10,6 +10,7 @@ namespace renderer {
         class PostProcessor final {
             framebuffers::FrameBuffer output_framebuffer_;
             std::unordered_map<PostProcessingTypes, Shader> post_processing_shaders_;
+            Shader gamma_correction_shader_;
 
             GLsizei target_fbo_width_, target_fbo_height_;
             GLuint input_texture_;
@@ -24,6 +25,7 @@ namespace renderer {
 
             PostProcessor();
             void post_process_framebuffer(PostProcessingTypes type, const framebuffers::FrameBuffer& source_fbo);
+            void correct_gamma(const framebuffers::FrameBuffer& source_fbo, GLuint output_fbo_descriptor, float gamma);
         };
 
     } // namespace post_processing

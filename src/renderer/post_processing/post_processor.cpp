@@ -14,6 +14,11 @@ PostProcessor::PostProcessor()
     , target_fbo_width_(0)
     , target_fbo_height_(0)
     , input_texture_(0)
+    , gamma_correction_shader_(
+        "gamma_correction_shader",
+        "shaders_sources/post_processing/vertex_shader.vert", 
+        "shaders_sources/post_processing/gamma_correction.frag"
+    )
 {
     // fill map with shaders
     post_processing_shaders_.try_emplace(
@@ -100,3 +105,19 @@ void renderer::post_processing::PostProcessor::post_process_framebuffer(PostProc
     output_framebuffer_.blit(source_fbo.get_fbo(), target_fbo_width_, target_fbo_height_, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 }
 
+void renderer::post_processing::PostProcessor::correct_gamma(const framebuffers::FrameBuffer &source_fbo, GLuint output_fbo_descriptor, float gamma)
+{
+    glBindFramebuffer(GL_FRAMEBUFFER, output_fbo_descriptor);
+    glDisable(GL_DEPTH_TEST);
+    glClear(GL_COLOR_BUFFER_BIT);
+
+    gamma_correction_shader_.use();
+    gamma_correction_shader_.set_uniform("u_gamma", gamma);
+    glBindTextureUnit(bind_texture_units::INPUT_POST_PROCESSOR_TEXTURE_TEXTURE_UNIT, source_fbo.get_frame_texture());
+        
+    post_processing::render_zero_buffer_quad();
+
+    // restore to defaults
+    glEnable(GL_DEPTH_TEST);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}

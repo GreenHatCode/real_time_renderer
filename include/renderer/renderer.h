@@ -13,6 +13,7 @@
 #include "renderer/frame_buffers/g_framebuffer.h"
 #include "renderer/post_processing/ssao_processor.h"
 #include "renderer/shaders_ubo_manager.h"
+#include "renderer/constants.h"
 
 namespace renderer {
 
@@ -26,7 +27,7 @@ namespace renderer {
             glm::vec3 camera_position = glm::vec3(1.0f);
             post_processing::PostProcessingTypes post_processing_type = post_processing::PostProcessingTypes::NO_POST_PROCESSING;
             post_processing::GeometryProcessingTypes geometry_processing_type = post_processing::GeometryProcessingTypes::NO_GEOMETRY_PROCESSING;
-            float gamma = 2.2f;
+            float gamma = defaults::DEFAULT_GAMMA;
         };
 
     private:
