@@ -73,7 +73,7 @@ std::shared_ptr<Texture2D> TexturesManager::load_embedded_texture(const aiTextur
         glTextureParameteri(texture_id, GL_TEXTURE_WRAP_T, (texture_ptr->achFormatHint[0] & 0x01) ? GL_REPEAT : GL_CLAMP);
     
         embedded_textures_.emplace(std::pair(texture_ptr, is_srgb), loaded_texture_ptr);
-        spdlog::info("Loaded embedded texture: texture_file_path={}",  texture_ptr->mFilename.C_Str());
+        spdlog::info("Loaded embedded texture or type {} texture_file_path={}", aiTextureTypeToString(type), texture_ptr->mFilename.C_Str());
         return loaded_texture_ptr;
     }
 }
@@ -110,8 +110,8 @@ std::shared_ptr<Texture2D> TexturesManager::load_file_texture(const std::filesys
         glTextureParameteri(texture_id, GL_TEXTURE_WRAP_T, GL_REPEAT);
 
         file_textures_.emplace(std::pair(file, is_srgb), loaded_texture_ptr);   
-        spdlog::debug("Loaded file texture: file={} format={}, internal_format={}", 
-            gl_format_to_c_str(formats.format), gl_format_to_c_str(formats.internal_format), file.c_str());     
+        spdlog::debug("Loaded file texture of type {} file={} format={}, internal_format={}", 
+            aiTextureTypeToString(type), gl_format_to_c_str(formats.format), gl_format_to_c_str(formats.internal_format), file.c_str());     
         return loaded_texture_ptr;
     }
 }

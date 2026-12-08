@@ -200,12 +200,18 @@ void ModelLoader::load_materials(const std::filesystem::path &path, const aiScen
         if (!emissive->is_fallback_used() && material_properties.emissive_color == glm::vec3(0.0f)) {
             material_properties.emissive_color = glm::vec3(1.0f);
         }
+        // see KHR_materials_emissive_strength (defaults to 1.0 if extension is absent)
+        float emissive_strength = 1.0f;
+#ifdef AI_MATKEY_EMISSIVE_INTENSITY
+        if (material_ptr->Get(AI_MATKEY_EMISSIVE_INTENSITY, emissive_strength) == AI_SUCCESS) {
+            material_properties.emissive_color *= emissive_strength;
+        }
+#endif
 
         int two_sided = 0;
         if (material_ptr->Get(AI_MATKEY_TWOSIDED, two_sided) == AI_SUCCESS) {
             material_properties.double_sided = (two_sided != 0);
         }
-        
         
         materials_.emplace_back(
             material_properties, albedo, normal, metallic, roughness, ao, emissive, height);

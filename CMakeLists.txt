@@ -149,6 +149,7 @@ endif()
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     GLM_ENABLE_EXPERIMENTAL
     # FREE_CAMERA
+    AI_MATKEY_EMISSIVE_INTENSITY
 )
 
 # copy shader sources

@@ -203,25 +203,6 @@ vec3 calculate_diffuse(PBRParams params, vec3 half_way, vec3 view_dir) {
     return diffuse;
 }
 
-vec3 pbr_neutral_tone_mapping(vec3 color) {
-    const float START_COMPRESSION = 0.8 - 0.04;
-    const float DESATURATION = 0.15;
-
-    float x = min(color.r, min(color.g, color.b));
-    float offset = x < 0.08 ? x - 6.25 * x * x : 0.04;
-    color -= offset;
-
-    float peak = max(color.r, max(color.g, color.b));
-    if (peak < START_COMPRESSION) return color;
-
-    const float d = 1.0 - START_COMPRESSION;
-    float new_peak = 1.0 - d * d / (peak + d - START_COMPRESSION);
-    color *= new_peak / peak;
-
-    float g = 1.0 - 1.0 / (DESATURATION * (peak - new_peak) + 1.0);
-    return mix(color, vec3(new_peak), g);
-}
-
 PBRReturn pbr_dir_lights_radiance(PBRParams params, vec3 view_dir, vec3 normal, vec3 frag_pos) {
 
     PBRReturn result;
@@ -425,7 +406,6 @@ void main() {
     float final_alpha = clamp(albedo_base.a + length(result_impact.total_specular), 0.0, 1.0);
     vec3 color = (result_impact.total_diffuse + ambient) * albedo_base.a + result_impact.total_specular + params.emissive;
 
-    color = pbr_neutral_tone_mapping(color);
     FragColor = vec4(color, final_alpha);
 }
 
