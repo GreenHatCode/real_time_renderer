@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <string>
+#include <type_traits>
 #include <unordered_map>
 #include "shader/uniform_uploader.h"
 
@@ -22,7 +23,8 @@ public:
     template <typename T>
     void set_uniform(const std::string &name, const T &value)
     {
-        detail::UniformUploader<T>::upload(get_uniform_location(name), value);
+        using CleanT = std::remove_cvref_t<T>;
+        detail::UniformUploader<CleanT>::upload(get_uniform_location(name), value);
     }
 
 private:
