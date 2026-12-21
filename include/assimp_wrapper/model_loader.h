@@ -1,9 +1,16 @@
 #pragma once
 #include "assimp_wrapper/model.h"
+#include "assimp/Importer.hpp"
 #include <filesystem>
 
 namespace assimp_wrapper
 {
+    struct loaded_scene_t {
+        size_t path_hash = 0;
+        std::filesystem::path path;
+        std::unique_ptr<Assimp::Importer> importer;
+        const aiScene* scene = nullptr; // prt is owned by importer
+    };
 
     class ModelLoader {
         std::vector<Mesh> meshes_;
@@ -33,7 +40,14 @@ namespace assimp_wrapper
         }
 
     public:
+        // sync load, thread-safe
         model_t load_model(const std::filesystem::path &path, uint32_t postprocess_flags);
+    
+        // not thread-safe, call only from thread with OpenGL context
+        model_t build_model(const loaded_scene_t& loaded);
+
+        // thread-safe, call from any worker thread (no OpenGL context needed)
+        static loaded_scene_t read_scene(const std::filesystem::path& path, uint32_t postprocess_flags, size_t path_hash);
     };
 
 } // namespace assimp_wrapper

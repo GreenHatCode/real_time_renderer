@@ -220,7 +220,7 @@ App::App(uint32_t screen_width, uint32_t screen_height)
     initialize_opengl();
 
     //configure logging
-    spdlog::set_level(spdlog::level::debug);
+    spdlog::set_level(spdlog::level::info);
     
 #ifdef FREE_CAMERA
     camera_ = std::make_unique<FreeCamera>(
@@ -247,11 +247,11 @@ App::App(uint32_t screen_width, uint32_t screen_height)
 
 void App::load_sources_debug() 
 {
-    // mostly incorrect load 
-    // normal work only from ui
-
+    // the default shader which is used when model is selected in the ui
     imgui_window_->load_shader("PBR_simple", "shaders_sources/pbr_simple/vertex_shader.vert", "shaders_sources/pbr_simple/fragment_shader.frag");
 
+
+    // You can select any of them to load at application start
     // imgui_window_->load_model("PBR_simple", "televisor", "resources/televisor/televisor.obj", aiProcess_FlipUVs); 
     // imgui_window_->load_model("PBR_simple", "spider", "resources/assimp-mdb/model-db/Obj/Spider/spider.obj", 0);
     // imgui_window_->load_model("PBR_simple", "window", "resources/transparent_window/tinker.obj", 0);
@@ -259,43 +259,10 @@ void App::load_sources_debug()
     // imgui_window_->load_model("PBR_simple", "bunny", "resources/stanford-bunny.obj", 0, glm::vec3(50.0f));
     // imgui_window_->load_model("PBR_simple", "multi_cube", "resources/multi_cube/tinker.obj", 0);
     // imgui_window_->load_model("PBR_simple", "robots", "resources/terrarium_bots_nerdscribbles/scene.gltf", aiProcess_FlipUVs);
-    imgui_window_->load_model("PBR_simple", "belfast", "resources/belfast_azur_lane_t-pose_3d_model/scene.gltf", aiProcess_FlipUVs);
 
-
-#if 1
     imgui_window_->add_light("s1", scene::lights::LightType::SPOT_LIGHT);
     imgui_window_->add_light("p1", scene::lights::LightType::POINT_LIGHT, glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 20.0f, 20.0f));
     imgui_window_->add_light("dir1",  scene::lights::LightType::DIRECTIONAL_LIGHT, glm::vec3( 0.25f, -0.75f,  0.0f), glm::vec3(0.0f));
-#else
-    imgui_window_->add_light("dir1",  scene::lights::LightType::DIRECTIONAL_LIGHT, glm::vec3( 1.0f, -1.0f,  0.0f), glm::vec3(0.0f));
-    imgui_window_->add_light("dir2",  scene::lights::LightType::DIRECTIONAL_LIGHT, glm::vec3( 0.8f, -1.0f,  0.6f), glm::vec3(0.0f));
-    imgui_window_->add_light("dir3",  scene::lights::LightType::DIRECTIONAL_LIGHT, glm::vec3( 0.3f, -1.0f,  0.9f), glm::vec3(0.0f));
-    imgui_window_->add_light("dir4",  scene::lights::LightType::DIRECTIONAL_LIGHT, glm::vec3(-0.3f, -1.0f,  0.9f), glm::vec3(0.0f));
-    imgui_window_->add_light("dir5",  scene::lights::LightType::DIRECTIONAL_LIGHT, glm::vec3(-0.8f, -1.0f,  0.6f), glm::vec3(0.0f));
-    imgui_window_->add_light("dir6",  scene::lights::LightType::DIRECTIONAL_LIGHT, glm::vec3(-1.0f, -1.0f,  0.0f), glm::vec3(0.0f));
-    imgui_window_->add_light("dir7",  scene::lights::LightType::DIRECTIONAL_LIGHT, glm::vec3(-0.8f, -1.0f, -0.6f), glm::vec3(0.0f));
-    imgui_window_->add_light("dir8",  scene::lights::LightType::DIRECTIONAL_LIGHT, glm::vec3(-0.3f, -1.0f, -0.9f), glm::vec3(0.0f));
-    imgui_window_->add_light("dir9",  scene::lights::LightType::DIRECTIONAL_LIGHT, glm::vec3( 0.3f, -1.0f, -0.9f), glm::vec3(0.0f));
-    imgui_window_->add_light("dir10", scene::lights::LightType::DIRECTIONAL_LIGHT, glm::vec3( 0.8f, -1.0f, -0.6f), glm::vec3(0.0f));
-
-    for (int i = 1; i <= 10; ++i) {
-        // Add Spot Light
-        imgui_window_->add_light(
-            "s" + std::to_string(i),
-            scene::lights::LightType::SPOT_LIGHT,
-            glm::vec3(0.0f, -1.0f, 0.0f),                  // Direction (pointing down)
-            glm::vec3(static_cast<float>(i) * 2.0f, 5.0f, 0.0f) // Spaced out position
-        );
-
-        // Add Point Light
-        imgui_window_->add_light(
-            "p" + std::to_string(i),
-            scene::lights::LightType::POINT_LIGHT,
-            glm::vec3(0.0f, 0.0f, 0.0f),                  // Direction (neutral for point lights)
-            glm::vec3(static_cast<float>(i) * 2.0f, 3.0f, 0.0f) // Spaced out position
-        );
-    }
-#endif
 }
 
 void App::print_machine_info() const
@@ -335,11 +302,8 @@ int32_t App::run()
     while (!glfwWindowShouldClose(window_))
     {
         process_input(window_);
-        ImGui_ImplOpenGL3_NewFrame();   
-        ImGui_ImplGlfw_NewFrame();
-        ImGui::NewFrame();
+
         imgui_window_->render_window();
-        ImGui::Render();
         
         renderer::Renderer::RendererConfig config;
         config.clear_color_rgba = imgui_window_->get_clear_color();

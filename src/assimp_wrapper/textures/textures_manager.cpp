@@ -37,7 +37,7 @@ std::shared_ptr<Texture2D> TexturesManager::load_embedded_texture(const aiTextur
     auto texture_it = embedded_textures_.find(std::pair(texture_ptr, is_srgb));
 
     if (texture_it != embedded_textures_.end()) { // texture is already loaded, get ptr to it
-        spdlog::info("Used previously loaded texture: id={}, type={}", 
+        spdlog::debug("Used previously loaded texture: id={}, type={}", 
             texture_it->second->id(), aiTextureTypeToString(texture_it->second->type()));
         return texture_it->second;
 
@@ -82,7 +82,7 @@ std::shared_ptr<Texture2D> TexturesManager::load_file_texture(const std::filesys
 {
     auto texture_it = file_textures_.find(std::pair(file, is_srgb));
     if (texture_it != file_textures_.end()) { // texture is already loaded, get ptr to it
-        spdlog::info("Used previously loaded file texture: id={}, type={}", 
+        spdlog::debug("Used previously loaded file texture: id={}, type={}", 
             texture_it->second->id(), aiTextureTypeToString(texture_it->second->type()));
         return texture_it->second;
     
@@ -111,7 +111,7 @@ std::shared_ptr<Texture2D> TexturesManager::load_file_texture(const std::filesys
 
         file_textures_.emplace(std::pair(file, is_srgb), loaded_texture_ptr);   
         spdlog::debug("Loaded file texture of type {} file={} format={}, internal_format={}", 
-            aiTextureTypeToString(type), gl_format_to_c_str(formats.format), gl_format_to_c_str(formats.internal_format), file.c_str());     
+            aiTextureTypeToString(type), file.c_str(), gl_format_to_c_str(formats.format), gl_format_to_c_str(formats.internal_format));     
         return loaded_texture_ptr;
     }
 }

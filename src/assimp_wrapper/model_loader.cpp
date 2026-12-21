@@ -1,5 +1,4 @@
 #include "assimp_wrapper/model_loader.h"
-#include "assimp/Importer.hpp"
 #include "spdlog/spdlog.h"
 #include <stack>
 #include "assimp_wrapper/textures/textures_manager.h"
@@ -240,23 +239,19 @@ void assimp_wrapper::ModelLoader::clear_cached_data()
 
 model_t ModelLoader::load_model(const std::filesystem::path &path, uint32_t postprocess_flags)
 {
+    loaded_scene_t loaded = read_scene(path, postprocess_flags, 0);
+    return build_model(loaded);
+}
+
+model_t assimp_wrapper::ModelLoader::build_model(const loaded_scene_t &loaded)
+{
     clear_cached_data();
 
-    Assimp::Importer importer;
-    const aiScene *scene = importer.ReadFile(
-        path.string(),
-        postprocess_flags
-    );
-
-    if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode) {
-        spdlog::error("ASSIMP:{}", importer.GetErrorString());
-        throw std::runtime_error(importer.GetErrorString());
-    }
+    auto scene = loaded.scene;
+    auto path = loaded.path;
 
     spdlog::info("Loading model:{} mRootNode->mNumChildren={} mNumMeshes[]={}, mNumMaterials[]={}", 
-        path.c_str(), scene->mRootNode->mNumChildren, scene->mNumMeshes, scene->mNumMaterials);
-
-
+    path.c_str(), scene->mRootNode->mNumChildren, scene->mNumMeshes, scene->mNumMaterials);
 
     load_materials(path, scene); // load all meterials once
     process_scene(scene);
@@ -269,7 +264,6 @@ model_t ModelLoader::load_model(const std::filesystem::path &path, uint32_t post
     ModelType loaded_model_type = ModelType::OPAQUE_AND_TRANSPARENT;
     if (opaque_materials == 0) { loaded_model_type = ModelType::TRANSPARENT; }
     else if (transparent_materials == 0) { loaded_model_type = ModelType::OPAQUE; }
-
 
     model_t model {
         .meshes=std::move(meshes_),
@@ -285,4 +279,22 @@ model_t ModelLoader::load_model(const std::filesystem::path &path, uint32_t post
     spdlog::info("Loaded model:{}, model_type={}, has_height_map={}", path.c_str(), node_type_name(model.type), std::to_string(model.has_height_map).c_str());
 
     return model;
+}
+
+loaded_scene_t assimp_wrapper::ModelLoader::read_scene(const std::filesystem::path &path, uint32_t postprocess_flags, size_t path_hash)
+{
+    auto importer = std::make_unique<Assimp::Importer>();
+    const aiScene* scene = importer->ReadFile(path.string(), postprocess_flags);
+
+    if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode) {
+        spdlog::error("ASSIMP worker:{}", importer->GetErrorString());
+        throw std::runtime_error(importer->GetErrorString());
+    }
+
+    return loaded_scene_t{
+        .path_hash = path_hash,
+        .path = path,
+        .importer=std::move(importer),
+        .scene = scene
+    };
 }

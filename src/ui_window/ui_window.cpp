@@ -7,6 +7,8 @@
 #include "renderer/constants.h"
 #include "spdlog/spdlog.h"
 #include "renderer/constants.h" 
+#include "backends/imgui_impl_glfw.h"
+#include "backends/imgui_impl_opengl3.h"
 
 UIWindow::UIWindow(const std::shared_ptr<scene::Scene> &scene, const std::shared_ptr<scene::AssetsStorage>& assets_storage)
     : scene_(scene)
@@ -34,6 +36,10 @@ UIWindow::UIWindow(const std::shared_ptr<scene::Scene> &scene, const std::shared
 
 void UIWindow::render_window()
 {
+    ImGui_ImplOpenGL3_NewFrame();   
+    ImGui_ImplGlfw_NewFrame();
+    ImGui::NewFrame();
+
     ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_FirstUseEver);
 
     // rendering options
@@ -83,6 +89,10 @@ void UIWindow::render_window()
     ImGui::Text("Total faces count: %d", total_faces_count_);
     ImGui::Text("GPU time: %.2f", gpu_time_to_display_);
     ImGui::Text("CPU time: %.2f", cpu_time_to_display_);
+
+    ImGui::Render();
+
+    assets_storage_->process_pending_uploads();
 }
 
 glm::vec4 UIWindow::get_clear_color() const
@@ -550,29 +560,31 @@ void UIWindow::load_model(const std::string &shader_name, const std::string &nam
         return;
     }
 
-    try {
-        scene::AssetsStorage::shared_asset_ptr asset_ptr = assets_storage_->get_or_load(
-            file_path, assimp_wrapper::POST_PROCESSING_FLAGS | additional_post_processing_flags); 
+    auto on_ready = [this, name, file_path, model_shader, scale_vec](scene::AssetsStorage::shared_asset_ptr asset_ptr)
+    {
+        try {
+            std::shared_ptr<Shader> g_shader = scene_->get_internal_shader(
+                asset_ptr->has_height_map ? scene::InternalShadersIDS::GEOMETRY_PATH_WITH_HEIGHT_MAP_SHADER : scene::InternalShadersIDS::GEOMETRY_PATH_SHADER);
+            
+            std::shared_ptr<scene::physical_objects::ModelObject> loaded_model = std::make_shared<scene::physical_objects::ModelObject>(
+                asset_ptr,
+                name,
+                g_shader,
+                model_shader
+            );
 
-        std::shared_ptr<Shader> g_shader = scene_->get_internal_shader(
-            asset_ptr->has_height_map ? scene::InternalShadersIDS::GEOMETRY_PATH_WITH_HEIGHT_MAP_SHADER : scene::InternalShadersIDS::GEOMETRY_PATH_SHADER);
-        
-        std::shared_ptr<scene::physical_objects::ModelObject> loaded_model = std::make_shared<scene::physical_objects::ModelObject>(
-            asset_ptr,
-            name,
-            g_shader,
-            model_shader
-        );
+            loaded_model->scale(scale_vec);
+            scene_->add_object(loaded_model);
 
-        loaded_model->scale(scale_vec);
-        scene_->add_object(loaded_model);
+            total_vertices_count_ += loaded_model->get_vertices_count();
+            total_faces_count_ += loaded_model->get_faces_count();
 
-        total_vertices_count_ += loaded_model->get_vertices_count();
-        total_faces_count_ += loaded_model->get_faces_count();
+        } catch (const std::exception &e) {
+            spdlog::error("Caught exception during loading model {}, what: {}", file_path.c_str(), e.what());
+        }
+    };
 
-    } catch (const std::exception &e) {
-        spdlog::error("Caught exception during loading model {}, what: {}", file_path.c_str(), e.what());
-    }
+    assets_storage_->get_or_load_async(file_path, assimp_wrapper::POST_PROCESSING_FLAGS | additional_post_processing_flags, std::move(on_ready));
 }
 
 void UIWindow::load_shader(const std::string &name, const std::filesystem::path &vertex_shader_file, const std::filesystem::path &fragment_shader_file, const std::filesystem::path &geometry_shader_file)

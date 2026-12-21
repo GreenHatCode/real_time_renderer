@@ -148,7 +148,7 @@ endif()
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     GLM_ENABLE_EXPERIMENTAL
-    # FREE_CAMERA
+    # FREE_CAMERA // orbit and fpv camera are available, use this define to enable fpv camera instead of orbit
     AI_MATKEY_EMISSIVE_INTENSITY
 )
 
