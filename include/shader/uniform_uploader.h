@@ -7,7 +7,9 @@
 namespace detail
 {
     template <typename T>
-    struct UniformUploader;
+    struct UniformUploader {
+        static_assert(sizeof(T) == 0, "UniformUploader<T>: Unsupported uniform type");
+    };
 
     template <> 
     struct UniformUploader<bool>

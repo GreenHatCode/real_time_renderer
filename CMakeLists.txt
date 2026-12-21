@@ -2,6 +2,10 @@ cmake_minimum_required(VERSION 3.20)
 
 project(real_time_renderer LANGUAGES C CXX)
 
+if(MSVC)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
 option(OFFLINE_BUILD "Disable network calls for FetchContent" OFF)
 if(OFFLINE_BUILD)
     # Tells FetchContent to skip git fetch/pull entirely
@@ -18,14 +22,20 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-set(GLFW_BUILD_WAYLAND OFF CACHE BOOL "" FORCE)
-set(GLFW_BUILD_X11 ON CACHE BOOL "" FORCE)
+if(UNIX AND NOT APPLE)
+    set(GLFW_BUILD_WAYLAND OFF CACHE BOOL "" FORCE)
+    set(GLFW_BUILD_X11 ON CACHE BOOL "" FORCE)
+endif()
 
 # assimp build config
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build static libraries" FORCE)
 set(ASSIMP_BUILD_TESTS OFF CACHE BOOL "Disable Assimp tests" FORCE)
 set(ASSIMP_BUILD_MINIZIP OFF CACHE BOOL "Disable minizip" FORCE)
-set(ASSIMP_NO_EXPORT OFF CACHE BOOL "Disable export capabilities if not needed" FORCE)
+set(ASSIMP_NO_EXPORT ON CACHE BOOL "Disable export capabilities if not needed" FORCE)
+set(ASSIMP_BUILD_ALL_IMPORTERS_BY_DEFAULT OFF CACHE BOOL "Disable all assimp importers by default" FORCE)
+set(ASSIMP_BUILD_OBJ_IMPORTER ON CACHE BOOL "Enable assimp importer for obj" FORCE)
+set(ASSIMP_BUILD_GLTF_IMPORTER ON CACHE BOOL "Enable assimp importer for gltf" FORCE)
+set(ASSIMP_BUILD_FBX_IMPORTER ON CACHE BOOL "Enable assimp importer for fbx" FORCE)
 
 # spdlog build configuration
 set(SPDLOG_BUILD_EXAMPLE OFF CACHE BOOL "" FORCE)

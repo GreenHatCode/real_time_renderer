@@ -4,3 +4,4 @@ build/
 out/
 .external_deps/
 imgui.ini
+resources/
