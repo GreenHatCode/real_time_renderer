@@ -182,10 +182,16 @@ void UIWindow::render_model_dialog()
         ImGui::SameLine();
 
         if (ImGui::Button("Delete")) {
-            total_vertices_count_ -= scene_->get_model_object(model_dialog_state_.name)->get_vertices_count();
-            total_faces_count_ -= scene_->get_model_object(model_dialog_state_.name)->get_faces_count();
-            model_inspector_state_.selected_model_ptr = nullptr;
-            scene_->delete_scene_object(model_dialog_state_.name);
+            auto obj = scene_->get_model_object(model_dialog_state_.name);
+            if (obj == nullptr) {
+                spdlog::debug("There is not object with name {}", model_dialog_state_.name.c_str());
+            }
+            else {
+                total_vertices_count_ -= obj->get_vertices_count();
+                total_faces_count_ -= obj->get_faces_count();
+                model_inspector_state_.selected_model_ptr = nullptr;
+                scene_->delete_scene_object(model_dialog_state_.name);
+            }
         }
         ImGui::SameLine();     
 
@@ -252,35 +258,40 @@ void UIWindow::render_light_dialog()
         ImGui::SameLine();
 
         if (ImGui::Button("Delete")) {
-            std::shared_ptr<scene::lights::LightBase> light = scene_->get_light(light_dialog_state_.light_name);
+            auto light = scene_->get_light(light_dialog_state_.light_name);
             
-            switch(light->get_type())
-            {
-            case scene::lights::LightType::DIRECTIONAL_LIGHT: break;
-            case scene::lights::LightType::POINT_LIGHT:
-            {
-                scene::lights::PointLight& light_ref = static_cast<scene::lights::PointLight&>(*light);
-
-                total_vertices_count_ -= light_ref.get_model_ptr()->get_vertices_count();
-                total_faces_count_ -= light_ref.get_model_ptr()->get_faces_count();
+            if (light == nullptr) {
+                spdlog::debug("There is not light with name {}", light_dialog_state_.light_name.c_str());
             }
-                break;
-            case scene::lights::LightType::SPOT_LIGHT:
-            {
-                scene::lights::SpotLight& light_ref = static_cast<scene::lights::SpotLight&>(*light);
+            else {
+                switch(light->get_type())
+                {
+                case scene::lights::LightType::DIRECTIONAL_LIGHT: break;
+                case scene::lights::LightType::POINT_LIGHT:
+                {
+                    scene::lights::PointLight& light_ref = static_cast<scene::lights::PointLight&>(*light);
 
-                total_vertices_count_ -= light_ref.get_model_ptr()->get_vertices_count();
-                total_faces_count_ -= light_ref.get_model_ptr()->get_faces_count();
-            }
-                break;
+                    total_vertices_count_ -= light_ref.get_model_ptr()->get_vertices_count();
+                    total_faces_count_ -= light_ref.get_model_ptr()->get_faces_count();
+                }
+                    break;
+                case scene::lights::LightType::SPOT_LIGHT:
+                {
+                    scene::lights::SpotLight& light_ref = static_cast<scene::lights::SpotLight&>(*light);
 
-            default:
-                spdlog::error("Unknow light type to delete light's model, light_name={} type={}", light->get_name(), static_cast<int>(light->get_type()));
-                assert(false);
-                break;
+                    total_vertices_count_ -= light_ref.get_model_ptr()->get_vertices_count();
+                    total_faces_count_ -= light_ref.get_model_ptr()->get_faces_count();
+                }
+                    break;
+
+                default:
+                    spdlog::error("Unknow light type to delete light's model, light_name={} type={}", light->get_name(), static_cast<int>(light->get_type()));
+                    assert(false);
+                    break;
+                }
+                
+                scene_->delete_scene_object(light_dialog_state_.light_name);
             }
-            
-            scene_->delete_scene_object(light_dialog_state_.light_name);
         }
 
         ImGui::SameLine();

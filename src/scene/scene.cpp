@@ -266,7 +266,7 @@ bool scene::Scene::delete_shader(const std::string &name)
     }
 
     shaders_.erase(it);
-    spdlog::info("Deleted shader: {}", name);
+    spdlog::debug("Deleted shader: {}", name);
     return true;
 }
 

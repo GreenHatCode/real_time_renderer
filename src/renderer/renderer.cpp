@@ -262,12 +262,6 @@ void renderer::Renderer::do_forward_path_render()
     // render lights
     glEnable(GL_BLEND);
     for (auto&& obj : forward_render_render_queue_) {
-        
-        // if (obj.obj_ptr->is_selected()) {
-        //     render_scene_object_with_outline(obj); 
-        //     continue;
-        // }
-
         use_shader(obj.obj_ptr->get_shader());
         obj.obj_ptr->render(obj.draw_mode, false);
         obj.obj_ptr->render(obj.draw_mode, true);
@@ -333,36 +327,6 @@ void renderer::Renderer::render_transparent_scene_objects()
             glDepthMask(GL_TRUE);
         }
     }
-}
-
-void Renderer::render_scene_object_with_outline(const RenderQueueObject& obj)
-{
-    glClear(GL_STENCIL_BUFFER_BIT);
-    std::shared_ptr<Shader> shader_ptr = obj.obj_ptr->get_shader();
-    
-    // render normal object with writing to stencil buffer
-    // to mark pixels that we have painted 
-    glStencilFunc(GL_ALWAYS, 1, 0xFF); // doesn't discard any fragment
-    glStencilMask(0xFF); // allow writing to stencil buffer
-    use_shader(shader_ptr);
-    obj.obj_ptr->render(obj.draw_mode, false);
-    obj.obj_ptr->render(obj.draw_mode, true);
-
-    // select outline shader
-    shader_ptr = scene_->get_internal_shader(scene::InternalShadersIDS::OUTLINE_SHADER);
-    if (shader_ptr == nullptr) return;
-    use_shader(shader_ptr);
-
-    glStencilFunc(GL_NOTEQUAL, 1, 0xFF); // discards all fragments whose stencil value is equeal to 1 (we have already drawn a normal model there)
-    glStencilMask(0x00); // prevent writing to stencil buffer
-
-    // render object outline
-    obj.obj_ptr->render(obj.draw_mode, false, shader_ptr);
-    obj.obj_ptr->render(obj.draw_mode, true, shader_ptr);
-
-    // return stencil settings to default
-    glStencilMask(0xFF); // allow writing to stencil buffer
-    glStencilFunc(GL_ALWAYS, 1, 0xFF); // doesn't discard any fragment
 }
 
 void renderer::Renderer::render_shadow_depth_buffer(const std::shared_ptr<Shader> &shader_ptr)
